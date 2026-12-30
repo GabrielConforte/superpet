@@ -41,6 +41,9 @@ python packaging/build.py              # dist/SuperPet.exe, solo en Windows (ext
   de cuadros o imágenes (PNG, GIF, WebP, secuencia). Los estados sin imagen siguen en ASCII.
   La original no se modifica: editarla crea una copia en `%APPDATA%\SuperPet\mascotas`. El ASCII
   no se borra al poner imágenes, para poder volver.
+- **Gato de puntitos** (`mascotas/gato-puntos`): segunda mascota, a partir de un dibujo Braille del
+  usuario. Su primer cuadro de `normal` es ese dibujo exacto; mantiene las caras elegidas. Los
+  puntos los pinta `ui/animation.py`, no la fuente, que en Windows puede no traer Braille.
 - **Panel de control:** los cambios se aplican y se guardan solos, sin botón Guardar. Escribe
   `config.toml` con `tomlkit`, para conservar los comentarios, y solo lo que difiere de fábrica.
 - **Estados, de mayor a menor prioridad:** acalorada (temperatura de GPU o CPU), agobiada (RAM,

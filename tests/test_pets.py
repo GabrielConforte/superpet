@@ -15,10 +15,12 @@ def folder(tmp_path):
     return tmp_path
 
 
-def test_builtin_cat_animates_every_mood():
-    pet = pets.load(BUILTIN)
+@pytest.mark.parametrize("name", ["gato-ascii", "gato-puntos"])
+def test_builtin_pets_animate_every_mood(name):
+    folder = pets.BUILTIN_DIR / name
+    pet = pets.load(folder)
     for mood in Mood:
-        assert (BUILTIN / f"{mood}.txt").exists()
+        assert (folder / f"{mood}.txt").exists()
         animation = pet.animations[mood]
         assert len(set(animation.frames)) > 1, mood
         assert animation.phrase, mood

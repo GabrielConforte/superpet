@@ -21,6 +21,8 @@ from ..mood import Mood
 from ..pets import Animation, Frame, Pet, PetError
 
 OUTLINE = QColor(20, 20, 28)
+# Columna y fila de cada punto, según el orden de sus bits en Unicode.
+_BRAILLE = ((0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (0, 3), (1, 3))
 MAX_IMAGE_FRAMES = 300
 MAX_IMAGE_SIDE = 640  # píxeles; más grande solo gasta memoria
 
@@ -124,23 +126,50 @@ class PetRenderer:
     def _paint_ascii(
         self, painter: QPainter, box: QRectF, animation: Animation, frame: Frame
     ) -> None:
-        top = box.bottom() - len(frame) * self._cell_h + self._ascent
-        paths: dict[str, QPainterPath] = {}
+        top = box.bottom() - len(frame) * self._cell_h
+        letters: dict[str, QPainterPath] = {}  # por color
+        dots: dict[str, list[QPointF]] = {}
         for row, line in enumerate(frame):
             for column, char in enumerate(line):
-                if char == " ":
+                if char in " \u2800":  # espacio común o Braille
                     continue
                 # Letra por letra: así la grilla no depende de la fuente instalada.
-                origin = QPointF(box.left() + column * self._cell_w, top + row * self._cell_h)
+                corner = QPointF(box.left() + column * self._cell_w, top + row * self._cell_h)
                 color = animation.accents.get(char, animation.color)
-                paths.setdefault(color, QPainterPath()).addText(origin, self._font, char)
+                if "\u2800" < char <= "\u28ff":
+                    dots.setdefault(color, []).extend(self._braille_dots(corner, char))
+                else:
+                    path = letters.setdefault(color, QPainterPath())
+                    path.addText(corner + QPointF(0, self._ascent), self._font, char)
         # Contorno oscuro debajo de todo, para que se lea sobre cualquier fondo.
         pen = QPen(OUTLINE, self._outline_width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
         pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-        for path in paths.values():
+        diameter = 0.9 * min(self._cell_w / 2, self._cell_h / 4)
+        for points in dots.values():
+            self._paint_dots(painter, points, OUTLINE, diameter + self._outline_width)
+        for path in letters.values():
             painter.strokePath(path, pen)
-        for color, path in paths.items():
+        for color, points in dots.items():
+            self._paint_dots(painter, points, QColor(color), diameter)
+        for color, path in letters.items():
             painter.fillPath(path, QColor(color))
+
+    def _braille_dots(self, corner: QPointF, char: str) -> list[QPointF]:
+        """Centros de los puntos. Se dibujan a mano porque muchas fuentes no traen Braille, o lo
+        traen con otra medida y los puntos de letras vecinas no quedarían alineados."""
+        bits = ord(char) - 0x2800
+        return [
+            corner + QPointF((x + 0.5) * self._cell_w / 2, (y + 0.5) * self._cell_h / 4)
+            for bit, (x, y) in enumerate(_BRAILLE)
+            if bits >> bit & 1
+        ]
+
+    @staticmethod
+    def _paint_dots(
+        painter: QPainter, points: list[QPointF], color: QColor, diameter: float
+    ) -> None:
+        painter.setPen(QPen(color, diameter, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        painter.drawPoints(points)
 
 
 class Player(QObject):

@@ -79,7 +79,7 @@ Chat*.
 
 *Clic derecho > Panel de control*. Los cambios se ven y se guardan solos.
 
-- **Apariencia:** mascota, tamaño, opacidad y velocidad.
+- **Apariencia:** mascota (*Gato* o *Gato de puntitos*), tamaño, opacidad y velocidad.
 - **Animaciones:** por cada estado, la frase, el color y los cuadros. *Usar imágenes...* acepta un
   GIF o WebP animado, o varios PNG a la vez, que se muestran por orden de nombre. Conviene que
   tengan fondo transparente.

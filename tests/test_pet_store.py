@@ -32,7 +32,7 @@ def test_duplicate_is_independent_and_unique(mine, user_data):
     assert mine.id == "mi-nandu-1" and mine.folder == user_data / "mascotas" / mine.id
     assert pets.load(mine.folder).name == "Ñandú 1"
     assert pet_store.duplicate(mine, "Ñandú 1").id == "mi-nandu-1-2"
-    assert [p.name for p in pet_store.available()] == ["Gato", "Ñandú 1", "Ñandú 1"]
+    assert [p.name for p in pet_store.available() if not p.builtin] == ["Ñandú 1", "Ñandú 1"]
     with pytest.raises(PetError, match="nombre"):
         pet_store.duplicate(mine, "  ")
 

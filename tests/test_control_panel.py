@@ -13,6 +13,10 @@ from superpet.ui.animation import load_images
 from superpet.ui.app import SuperPet
 
 
+def own_pets():
+    return [pet for pet in pet_store.available() if not pet.builtin]
+
+
 @pytest.fixture
 def superpet(app):
     pet = SuperPet(Config(), config.default_path(), demo=True)
@@ -127,7 +131,7 @@ def test_typing_edits_a_copy_and_updates_the_pet(superpet):
     tab._typing.start()
     tab.save_pending()
     assert superpet.library.pet.animations[Mood.NORMAL].phrase == "Nueva"
-    assert len(pet_store.available()) == 2
+    assert len(own_pets()) == 1
 
 
 def test_typed_text_goes_to_the_state_and_pet_it_was_written_for(superpet):
@@ -149,7 +153,7 @@ def test_empty_drawing_is_reported_without_leaving_a_copy(superpet):
     tab.editor.setPlainText("")
     tab.save_pending()
     assert "al menos un cuadro" in superpet.panel.status.text()
-    assert superpet.library.ref.builtin and len(pet_store.available()) == 1
+    assert superpet.library.ref.builtin and not own_pets()
 
 
 def test_images_and_back_to_ascii(superpet, gif):
@@ -194,7 +198,7 @@ def test_restore_and_delete_ask_first(superpet, monkeypatch):
     superpet.panel.appearance._delete()
     assert not superpet.library.ref.builtin
     superpet.panel.appearance._delete()
-    assert superpet.library.ref.builtin and len(pet_store.available()) == 1
+    assert superpet.library.ref.builtin and not own_pets()
 
 
 # --- Capacidades y umbrales ---
@@ -228,3 +232,13 @@ def test_thresholds_cannot_cross(superpet):
     assert superpet.settings.config.umbrales.gpu_temp_alta == 92
     superpet.settings.reset("umbrales")
     assert boxes["gpu_temp_alta"].value() == 80
+
+
+def test_switching_between_builtin_pets(superpet):
+    superpet.library.select("gato-puntos")
+    assert superpet.library.ref.name == "Gato de puntitos"
+    superpet.settings.flush()
+    assert saved().apariencia.mascota == "gato-puntos"
+    assert not own_pets()
+    superpet.library.select("gato-ascii")
+    assert superpet.library.ref.name == "Gato"

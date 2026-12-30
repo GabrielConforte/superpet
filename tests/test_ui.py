@@ -1,5 +1,5 @@
 import pytest
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
 
 from superpet import pets
@@ -14,6 +14,7 @@ from superpet.sensors import (
 )
 from superpet.ui import live as live_module
 from superpet.ui import pet_window
+from superpet.ui.animation import PetRenderer
 from superpet.ui.demo import Demo
 from superpet.ui.settings import Settings
 from superpet.ui.strokes import StrokeDetector
@@ -154,3 +155,15 @@ def test_click_toggles_panel_inside_the_screen(window, live):
     assert not live.panel.geometry().intersects(window.geometry())
     window.clicked.emit()
     assert not live.panel.isVisible()
+
+
+def test_braille_dots_are_drawn_in_place(app):
+    """Cada punto va en su lugar de la grilla, sin depender de la fuente instalada."""
+    pet = pets.load(pets.BUILTIN_DIR / "gato-puntos")
+    renderer = PetRenderer(pet, 16)
+    corner = QPointF(0, 0)
+    assert renderer._braille_dots(corner, "\u2800") == []
+    dots = renderer._braille_dots(corner, "\u28ff")
+    assert len({(d.x(), d.y()) for d in dots}) == 8
+    top_left, bottom_right = (renderer._braille_dots(corner, c)[0] for c in "\u2801\u2880")
+    assert top_left.x() < bottom_right.x() and top_left.y() < bottom_right.y()
