@@ -1,9 +1,11 @@
 import os
+import sys
 
 import pytest
 
-# Los tests de interfaz corren sin pantalla.
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# Los tests de interfaz corren sin pantalla, salvo en Windows: ahí se prueba la ventana real.
+if sys.platform != "win32":
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 
 @pytest.fixture(autouse=True)

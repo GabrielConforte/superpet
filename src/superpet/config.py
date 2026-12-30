@@ -5,6 +5,7 @@ Las claves están en español porque las edita el usuario.
 
 import math
 import os
+import re
 import tomllib
 from dataclasses import dataclass, field, fields
 from pathlib import Path
@@ -64,6 +65,7 @@ class Apariencia:
     tamano: int = 20  # alto de la letra, en píxeles; las imágenes acompañan
     opacidad: float = 1.0
     velocidad: float = 1.0
+    posicion: str = ""  # "x,y" de la ventana; vacío es la esquina
 
 
 @dataclass(frozen=True)
@@ -215,5 +217,7 @@ def validate(c: Config) -> None:
         raise ConfigError("apariencia.opacidad tiene que estar entre 0.2 y 1")
     if not 0.25 <= a.velocidad <= 4:
         raise ConfigError("apariencia.velocidad tiene que estar entre 0.25 y 4")
+    if not re.fullmatch(r"(-?\d{1,6},-?\d{1,6})?", a.posicion, re.ASCII):
+        raise ConfigError('apariencia.posicion tiene que ser como "100,200", o vacía')
     if u.cpu_sostenida_segundos < 0:
         raise ConfigError("umbrales.cpu_sostenida_segundos no puede ser negativo")

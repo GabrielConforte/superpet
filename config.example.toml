@@ -32,6 +32,7 @@ mascota = "gato-ascii"     # carpeta de la mascota
 tamano = 20                # de 8 a 60
 opacidad = 1.0             # de 0.2 a 1
 velocidad = 1.0            # de 0.25 a 4
+posicion = ""              # "x,y"; se guarda sola al mover la mascota
 
 [capacidades]
 vigilar_gpu = true

@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .. import pet_store, pets
+from .. import autostart, pet_store, pets
 from ..mood import Mood
 from .animation import PetRenderer, Player, load_images
 from .settings import Library, Settings
@@ -416,9 +416,30 @@ class AbilitiesTab(QWidget):
                 )
                 column.addWidget(box)
             layout.addWidget(group)
+        # No es un ajuste de config.toml: el que manda es Windows.
+        self.autostart = QCheckBox("Abrir SuperPet al iniciar Windows")
+        self.autostart.setVisible(autostart.available)
+        self.autostart.toggled.connect(self._set_autostart)
+        layout.addWidget(self.autostart)
         layout.addStretch()
+        self._settings = settings
         settings.changed.connect(self._show)
         self._show(settings.config)
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self._read_autostart()  # pudo cambiar por fuera
+
+    def _read_autostart(self) -> None:
+        with QSignalBlocker(self.autostart):
+            self.autostart.setChecked(autostart.enabled())
+
+    def _set_autostart(self, on: bool) -> None:
+        try:
+            autostart.set_enabled(on)
+        except OSError as e:
+            self._settings.failed.emit(f"Windows no permitió el cambio: {e}")
+            self._read_autostart()
 
     def _show(self, current) -> None:
         for key, box in self.boxes.items():

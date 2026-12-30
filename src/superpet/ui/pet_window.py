@@ -2,8 +2,8 @@
 
 import time
 
-from PySide6.QtCore import QPoint, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QColor, QFont, QFontMetricsF, QPainter, QPen
+from PySide6.QtCore import QPoint, QRect, QRectF, Qt, QTimer, Signal
+from PySide6.QtGui import QAction, QColor, QFont, QFontMetricsF, QGuiApplication, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
 
 from ..config import Apariencia, Capacidades
@@ -20,6 +20,9 @@ PETTED_MS = 2500
 
 class PetWindow(QWidget):
     clicked = Signal()
+    moved = Signal()  # el usuario la dejó en otro lugar
+    mood_changed = Signal(str)  # estado y motivo, para mostrar
+    shown_changed = Signal(bool)
 
     def __init__(self, pet: Pet):
         super().__init__()
@@ -31,8 +34,6 @@ class PetWindow(QWidget):
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
-        # Las ventanas Tool no terminan el programa al cerrarse, salvo que se pida.
-        self.setAttribute(Qt.WidgetAttribute.WA_QuitOnClose)
         self.setMouseTracking(True)
         self.setCursor(Qt.CursorShape.OpenHandCursor)
 
@@ -98,6 +99,7 @@ class PetWindow(QWidget):
             bottom = old.y() + old.height() - self.height()
             self.move(old.center().x() - self.width() // 2, bottom)
             self._keep_on_screen()
+            self.moved.emit()
 
     # --- Estado ---
 
@@ -112,6 +114,8 @@ class PetWindow(QWidget):
 
     def set_mood(self, mood: Mood, reason: str = "") -> None:
         """`reason`: el dato que explica el estado; se suma a la frase de la mascota."""
+        if (mood, reason) != (self._mood, self._reason):
+            self.mood_changed.emit(f"{mood.label}. {reason}" if reason else mood.label)
         self._reason = reason
         if mood == self._mood:
             return
@@ -140,6 +144,9 @@ class PetWindow(QWidget):
         action = QAction(text, self.menu)
         action.triggered.connect(lambda: callback())
         self.menu.insertAction(self._quit_action, action)
+
+    def add_action_first(self, action: QAction) -> None:
+        self.menu.insertAction(self.menu.actions()[0], action)
 
     def add_menu(self, menu: QMenu) -> None:
         self.menu.insertMenu(self._quit_action, menu)
@@ -218,6 +225,7 @@ class PetWindow(QWidget):
             self._dragging = False
             self.setCursor(Qt.CursorShape.OpenHandCursor)
             self._keep_on_screen()
+            self.moved.emit()
         else:
             self.clicked.emit()
 
@@ -227,12 +235,35 @@ class PetWindow(QWidget):
     def contextMenuEvent(self, event) -> None:
         self.menu.popup(event.globalPos())
 
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self.shown_changed.emit(True)
+
+    def hideEvent(self, event) -> None:
+        super().hideEvent(event)
+        self.shown_changed.emit(False)
+
+    def closeEvent(self, event) -> None:
+        super().closeEvent(event)
+        QApplication.quit()
+
+    def move_to(self, position: QPoint) -> None:
+        """Vuelve a una posición guardada, si esa pantalla sigue conectada."""
+        center = QRect(position, self.size()).center()
+        screen = QGuiApplication.screenAt(center)
+        if screen is None:
+            self.move_to_corner()
+        else:
+            self.move(self._inside(screen.availableGeometry(), position))
+
     def move_to_corner(self) -> None:
         area = self.screen().availableGeometry()
         self.move(area.right() - self.width() - 24, area.bottom() - self.height())
 
     def _keep_on_screen(self) -> None:
-        area = self.screen().availableGeometry()
-        x = max(area.left(), min(self.x(), area.right() - self.width() + 1))
-        y = max(area.top(), min(self.y(), area.bottom() - self.height() + 1))
-        self.move(x, y)
+        self.move(self._inside(self.screen().availableGeometry(), self.pos()))
+
+    def _inside(self, area: QRect, position: QPoint) -> QPoint:
+        x = max(area.left(), min(position.x(), area.right() - self.width() + 1))
+        y = max(area.top(), min(position.y(), area.bottom() - self.height() + 1))
+        return QPoint(x, y)

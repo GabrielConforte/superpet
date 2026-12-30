@@ -1,6 +1,7 @@
 """Punto de entrada: python -m superpet"""
 
 import argparse
+import os
 import sys
 import time
 from pathlib import Path
@@ -10,6 +11,9 @@ from .sensors import Monitor
 
 
 def main(argv: list[str] | None = None) -> int:
+    has_console = sys.stderr is not None
+    if not has_console:
+        _log_to_file()
     for stream in (sys.stdout, sys.stderr):
         # Una consola de Windows sin UTF-8 no tiene que cortar el programa.
         if hasattr(stream, "reconfigure"):
@@ -30,6 +34,10 @@ def main(argv: list[str] | None = None) -> int:
         cfg = config.load(args.config)
     except config.ConfigError as e:
         print(f"Error de configuración: {e}", file=sys.stderr)
+        if not has_console:
+            from .ui import app
+
+            app.show_error(f"Error de configuración: {e}")
         return 2
     if not args.datos:
         # Import tardío: --datos no necesita cargar Qt.
@@ -41,6 +49,17 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         pass
     return 0
+
+
+def _log_to_file() -> None:
+    """El .exe y pythonw no tienen consola: los errores van a superpet.log."""
+    path = config.default_path().with_name("superpet.log")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        log = path.open("w", encoding="utf-8", buffering=1)
+    except OSError:
+        log = open(os.devnull, "w", encoding="utf-8")
+    sys.stdout = sys.stderr = log
 
 
 def show_readings(cfg: config.Config, once: bool) -> None:
