@@ -170,8 +170,9 @@ def test_braille_dots_are_drawn_in_place(app):
     assert top_left.x() < bottom_right.x() and top_left.y() < bottom_right.y()
 
 
-def test_neon_adds_a_brief_glitch_that_fits(app):
-    pet = pets.load(pets.BUILTIN_DIR / "gato-puntos")
+@pytest.mark.parametrize("name", ["gato-ascii", "gato-puntos"])
+def test_neon_adds_a_brief_glitch_that_fits(app, name):
+    pet = pets.load(pets.BUILTIN_DIR / name)
     renderer = PetRenderer(pet, 16)
     for mood in Mood:
         clip = renderer.clip(mood)
@@ -181,16 +182,24 @@ def test_neon_adds_a_brief_glitch_that_fits(app):
         critical = mood.endswith("_critica")
         assert len(broken) == (4 if critical else 1)
         original = clip[clip.index(broken[0]) - 1].frame
+        total = 0
         for step in broken:
             moved = sum(a.rstrip() != b.rstrip() for a, b in zip(step.frame, original, strict=True))
-            assert moved >= (4 if critical else 2), mood
+            assert moved >= 2, mood
+            total += moved
             assert step.ms == GLITCH_MS and max(map(len, step.frame)) <= pet.columns
             # Solo se corre: no se pierde ningún trazo.
             for a, b in zip(step.frame, original, strict=True):
                 assert a.strip(" \u2800") == b.strip(" \u2800")
+        assert total >= (10 if critical else 2), mood
         assert (broken[0].frame.spread > 1) == critical
-    plain = PetRenderer(pets.load(pets.BUILTIN_DIR / "gato-ascii"), 16)
-    assert not any(isinstance(step.frame, Glitched) for step in plain.clip(Mood.NORMAL))
+
+
+def test_without_neon_there_is_no_glitch(app, tmp_path):
+    (tmp_path / "mascota.toml").write_text("", encoding="utf-8")
+    (tmp_path / "normal.txt").write_text("a\n---\nb\n", encoding="utf-8")
+    clip = PetRenderer(pets.load(tmp_path), 16).clip(Mood.NORMAL)
+    assert [step.frame for step in clip] == [("a",), ("b",)]
 
 
 def test_drawn_frames_are_reused_and_follow_the_size(window):

@@ -108,7 +108,7 @@ La mascota original no se modifica: al editarla se crea una copia en
 `%APPDATA%\SuperPet\mascotas`. Para compartir una, pasá su carpeta; para usar la de otra persona,
 ponela ahí y elegila en Apariencia.
 
-El efecto neón del *Gato de puntitos* es la línea `neon` de cada estado en su `mascota.toml`: es el
+El efecto neón es la línea `neon` de cada estado en su `mascota.toml`: es el
 segundo color del degradado. Sin esa línea, el estado queda de un solo color.
 
 ## Consola

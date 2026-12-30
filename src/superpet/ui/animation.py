@@ -117,6 +117,20 @@ def glitch(frame: Frame, columns: int, bursts: int = 1) -> list[Glitched]:
     return result
 
 
+def _body_rows(animation: Animation) -> tuple[int, int]:
+    """Entre qué filas está el cuerpo, contadas desde abajo y sin los adornos de otro color.
+
+    Se mira toda la animación, para que el degradado no salte de un cuadro a otro.
+    """
+    rows = [
+        len(frame) - i
+        for frame in animation.frames
+        for i, line in enumerate(frame)
+        if any(char not in _BLANK and char not in animation.accents for char in line)
+    ]
+    return (max(rows), min(rows) - 1) if rows else (1, 0)
+
+
 def _shift(line: str, move: int, columns: int) -> str:
     """Corre la línea hasta donde haya lugar, sin perder nada del dibujo."""
     line = line.rstrip(_BLANK)
@@ -229,19 +243,29 @@ class PetRenderer:
         diameter = 0.9 * min(self._cell_w / 2, self._cell_h / 4)
         body = QBrush(QColor(animation.color))
         if animation.neon:
-            gradient = QLinearGradient(box.topLeft(), box.bottomLeft())
-            gradient.setColorAt(0.25, QColor(animation.color))
-            gradient.setColorAt(0.85, QColor(animation.neon))
+            first, last = _body_rows(animation)
+            start = box.bottom() - first * self._cell_h
+            gradient = QLinearGradient(0, start, 0, box.bottom() - last * self._cell_h)
+            gradient.setColorAt(0.2, QColor(animation.color))
+            gradient.setColorAt(0.95, QColor(animation.neon))
             body = QBrush(gradient)
-            self._paint_glow(painter, dots.get(animation.color, []), body, diameter)
+            self._paint_glow(
+                painter,
+                dots.get(animation.color, []),
+                letters.get(animation.color, QPainterPath()),
+                body,
+                diameter,
+            )
         if isinstance(frame, Glitched):
             for side, color in ((-1, GHOSTS[0]), (1, GHOSTS[1])):
                 shift = QPointF(side * frame.spread * self._outline_width, 0)
                 ghost = [point + shift for points in dots.values() for point in points]
                 self._paint_dots(painter, ghost, QColor(color), diameter + self._outline_width)
+                if path := letters.get(animation.color):
+                    pen = self._line(QColor(color), self._outline_width)
+                    painter.strokePath(path.translated(shift), pen)
         # Contorno oscuro debajo de todo, para que se lea sobre cualquier fondo.
-        pen = QPen(OUTLINE, self._outline_width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
-        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        pen = self._line(OUTLINE, self._outline_width)
         for points in dots.values():
             self._paint_dots(painter, points, OUTLINE, diameter + self._outline_width)
         for path in letters.values():
@@ -252,13 +276,24 @@ class PetRenderer:
         for color, path in letters.items():
             painter.fillPath(path, body if color == animation.color else QColor(color))
 
+    @staticmethod
+    def _line(brush: QBrush | QColor, width: float) -> QPen:
+        cap, join = Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin
+        return QPen(brush, width, Qt.PenStyle.SolidLine, cap, join)
+
     def _paint_glow(
-        self, painter: QPainter, points: list[QPointF], brush: QBrush, diameter: float
+        self,
+        painter: QPainter,
+        points: list[QPointF],
+        letters: QPainterPath,
+        brush: QBrush,
+        diameter: float,
     ) -> None:
         opacity = painter.opacity()
         for width, strength in ((2.6, 0.1), (1.8, 0.45)):
             painter.setOpacity(opacity * strength)
             self._paint_dots(painter, points, brush, diameter + width * self._outline_width)
+            painter.strokePath(letters, self._line(brush, width * self._outline_width))
         painter.setOpacity(opacity)
 
     def _braille_dots(self, corner: QPointF, char: str) -> list[QPointF]:

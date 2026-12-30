@@ -48,6 +48,8 @@ python packaging/build.py              # dist/SuperPet.exe, solo en Windows (ext
   `neon` en `mascota.toml` da degradado, resplandor y un "glitch" al final de cada vuelta, más fuerte
   en los críticos (`cortes`). Los
   puntos los pinta `ui/animation.py`, no la fuente, que en Windows puede no traer Braille.
+- **Neón en los dos gatos de fábrica** (pedido del usuario). En el de letras los colores oscuros
+  van más claros, porque los trazos finos se pierden sobre fondos oscuros.
 - **Panel de control:** los cambios se aplican y se guardan solos, sin botón Guardar. Escribe
   `config.toml` con `tomlkit`, para conservar los comentarios, y solo lo que difiere de fábrica.
 - **Estados, de mayor a menor prioridad:** acalorada (temperatura de GPU o CPU), agobiada (RAM,
