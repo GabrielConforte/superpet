@@ -56,7 +56,7 @@ python packaging/build.py              # dist/SuperPet.exe, solo en Windows (ext
   `config.toml` con `tomlkit`, para conservar los comentarios, y solo lo que difiere de fábrica.
 - **Estados, de mayor a menor prioridad:** acalorada (temperatura de GPU o CPU), agobiada (RAM,
   VRAM o CPU sostenida 10 s), molesta (contexto: 80 % / 95 %), sin aliento (respuesta cortada por
-  límite de salida), pensando, normal con
+  límite de salida), focus o descanso, pensando, normal con
   música, dormida, normal. "Contenta" es la reacción
   momentánea a una caricia, y "contenta (crítica)" el festejo de un logro (7 s, encima de todo).
 - **Música** (`sensors/music.py`): se lee de los controles multimedia de Windows (paquetes `winrt-*`,
@@ -78,6 +78,11 @@ python packaging/build.py              # dist/SuperPet.exe, solo en Windows (ext
   de sus archivos, por eso viene apagado. Sube solo el proceso del modelo a "alta" (Ollama ya lo lanza
   "por encima de lo normal"), nunca a "tiempo real", y lo restaura a los 10 minutos, al apagarlo o al
   cerrar. La caricia vale solo sobre la cabeza (`cabeza` en `mascota.toml`).
+- **Pomodoro** (`pomodoro.py`, sin Qt, y `ui/pomodoro_control.py`): triple clic, elegido por el usuario.
+  Por eso un clic espera 0,3 s antes de abrir los medidores. El descanso arranca solo y el focus
+  siguiente no, por si el usuario se levantó. En focus se guardan los avisos sueltos y el modelo no
+  comenta. El letrero muestra el tiempo antes que la canción; dice `RELAX` porque `DESCANSO` no entra.
+  Caras `ò ó` y `u u`.
 - **Logros** (`projects.py`, sin Qt): los commits se detectan leyendo `.git/logs/HEAD` de los
   proyectos de la carpeta elegida, sin hooks ni escribir nada. Cuentan commits y fusiones; no
   `amend`, `pull` ni `rebase`. "Cerrar un proyecto" es una opción del menú: no se puede deducir.

@@ -47,12 +47,14 @@ class ControlPanel(QWidget):
         self.abilities = AbilitiesTab(settings)
         self.thresholds = ThresholdsTab(settings)
         self.chat = ChatTab(settings)
+        self.pomodoro = PomodoroTab(settings)
         self.tabs = tabs = QTabWidget()
         tabs.addTab(self.appearance, "Apariencia")
         tabs.addTab(self.animations, "Animaciones")
         tabs.addTab(_scrollable(self.abilities), "Capacidades")
         tabs.addTab(self.thresholds, "Umbrales")
         tabs.addTab(self.chat, "Chat")
+        tabs.addTab(self.pomodoro, "Pomodoro")
         # Lo escrito a último momento pertenece a la mascota actual: se guarda antes de que en
         # otra pestaña se pueda elegir una distinta.
         tabs.currentChanged.connect(lambda: self.animations.save_pending())
@@ -581,3 +583,29 @@ class ChatTab(QWidget):
             self.limit.setValue(current.chat.limite_respuesta)
             if self.instructions.toPlainText() != current.chat.instrucciones:
                 self.instructions.setPlainText(current.chat.instrucciones)
+
+
+class PomodoroTab(QWidget):
+    def __init__(self, settings: Settings):
+        super().__init__()
+        self.boxes: dict[str, QSpinBox] = {}
+        form = QFormLayout(self)
+        for key, label in (("focus_minutos", "Focus"), ("descanso_minutos", "Descanso")):
+            box = self.boxes[key] = QSpinBox(minimum=1, maximum=180, suffix=" min")
+            box.setKeyboardTracking(False)
+            box.valueChanged.connect(
+                lambda value, key=key: settings.update("pomodoro", **{key: value})
+            )
+            form.addRow(label, box)
+        hint = (
+            "Triple clic en la mascota para iniciarlo, pausarlo o seguir. Se termina desde su "
+            "menú, con clic derecho. Un cambio de minutos vale desde la próxima etapa."
+        )
+        form.addRow("", QLabel(hint, wordWrap=True))
+        settings.changed.connect(self._show)
+        self._show(settings.config)
+
+    def _show(self, current) -> None:
+        for key, box in self.boxes.items():
+            with QSignalBlocker(box):
+                box.setValue(getattr(current.pomodoro, key))

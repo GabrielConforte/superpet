@@ -93,6 +93,8 @@ def test_builtin_cat_faces():
         Mood.HOT: {"0.0"},
         Mood.HOT_CRITICAL: {"0.0"},
         Mood.OVERWHELMED: {"0 0"},
+        Mood.FOCUS: {"ò ó"},
+        Mood.BREAK: {"u u"},
     }
     text = {
         mood: {re.search(r"\( (.{3}[ ´])\)", "".join(frame))[1].strip() for frame in a.frames}

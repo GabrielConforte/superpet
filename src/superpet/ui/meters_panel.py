@@ -1,10 +1,12 @@
 """Panel con los medidores, que se abre al hacer clic en la mascota."""
 
+from collections.abc import Sequence
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QGridLayout, QLabel, QProgressBar, QWidget
 
 from ..config import Umbrales
-from ..meters import Level, build
+from ..meters import Level, Meter, build
 from ..mood import Diagnosis
 from ..sensors import Snapshot
 
@@ -42,10 +44,13 @@ class MetersPanel(QWidget):
         self._grid.addWidget(self._title, 0, 0, 1, 2)
         self._rows: list[tuple[QLabel, QLabel, QProgressBar]] = []
 
-    def show_reading(self, snapshot: Snapshot, diagnosis: Diagnosis) -> None:
+    def show_reading(
+        self, snapshot: Snapshot, diagnosis: Diagnosis, first: Sequence[Meter] = ()
+    ) -> None:
+        """`first`: medidores que van antes que los de los sensores."""
         mood = diagnosis.mood.label
         self._title.setText(f"{mood}: {diagnosis.reason}" if diagnosis.reason else mood)
-        meters = build(snapshot, self._thresholds)
+        meters = [*first, *build(snapshot, self._thresholds)]
         while len(self._rows) < len(meters):
             self._rows.append(self._add_row(len(self._rows)))
         for i, (label, text, bar) in enumerate(self._rows):

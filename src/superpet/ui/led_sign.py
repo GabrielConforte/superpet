@@ -22,6 +22,7 @@ class LedSign(QObject):
     def __init__(self, parent: QObject):
         super().__init__(parent)
         self.text = ""
+        self._color = _ON
         self.pitch = 3.0  # de luz a luz, en píxeles
         self._lights: QImage | None = None
         self._strip: QPixmap | None = None
@@ -34,10 +35,11 @@ class LedSign(QObject):
     def height(self) -> float:
         return (ROWS + 2) * self.pitch
 
-    def show_text(self, text: str) -> None:
-        if text == self.text:
+    def show_text(self, text: str, color: str = "") -> None:
+        color = QColor(color) if color else _ON
+        if text == self.text and color == self._color:
             return
-        self.text = text
+        self.text, self._color = text, color
         self._lights = _lights(text) if text else None
         self._strip = None
         self._step = 0
@@ -112,7 +114,7 @@ class LedSign(QObject):
         for size, opacity in ((1.7, 0.25), (0.9, 1.0)):  # resplandor y luz
             painter.setOpacity(opacity)
             line, cap = Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap
-            painter.setPen(QPen(_ON, pitch * size, line, cap))
+            painter.setPen(QPen(self._color, pitch * size, line, cap))
             painter.drawPoints(points)
         painter.end()
         return strip

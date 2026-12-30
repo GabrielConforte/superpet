@@ -88,6 +88,19 @@ ms = 120
 frase = "¡Demasiado trabajo junto!"
 acentos = { "*" = "#ffe14d" }
 
+[estados.focus]
+color = "#ff8f5c"
+neon = "#e0246e"
+ms = 700
+frase = "A concentrarse. Yo te cuido."
+
+[estados.descanso]
+color = "#8dffc9"
+neon = "#2b8bff"
+ms = 700
+frase = "Descansá un rato."
+acentos = { "[" = "#fcee0a", "=" = "#fcee0a", "]" = "#fcee0a", b = "#fcee0a", "~" = "#d5e8ef" }
+
 [estados.contenta]
 color = "#ff6ad5"
 neon = "#ffc2f4"

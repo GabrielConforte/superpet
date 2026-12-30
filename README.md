@@ -43,6 +43,7 @@ py -m venv .venv
 ```
 
 - **Arrastrala** para moverla y **hacele clic** para abrir o cerrar los medidores.
+- **Triple clic** para iniciar un pomodoro.
 - **Acariciala** pasando el mouse de un lado a otro sobre la cabeza, sin apretar.
 - **Clic derecho** para el menú, con el panel de control.
 - **Ícono en la bandeja**, junto al reloj: clic para ocultarla o mostrarla.
@@ -61,6 +62,7 @@ Capacidades*.
 | Normal | Todo en orden |
 | Normal (música) | Hay algo sonando: se pone auriculares |
 | Offline | La PC se quedó sin internet: lo anuncia unos segundos con un cartel |
+| Focus y Descanso | Hay un pomodoro en marcha |
 | Contenta | Al acariciarla |
 | Contenta (crítica) | Hiciste un commit o terminaste un proyecto |
 
@@ -69,6 +71,16 @@ Para ver todas las animaciones sin esperar a que pasen:
 ```powershell
 .venv\Scripts\python -m superpet --demo
 ```
+
+## Pomodoro
+
+Triple clic en la mascota: 25 minutos de focus y después 5 de descanso, con la cuenta regresiva en el
+letrero. Otro triple clic lo pausa o lo sigue; para terminarlo, clic derecho. El descanso arranca
+solo, pero el focus siguiente espera tu triple clic.
+
+Durante el focus, los avisos de disco y de programas se guardan para el descanso. Si pasa algo
+importante, como mucho calor, la mascota lo muestra igual y el reloj sigue. Los minutos se cambian en
+*Panel de control > Pomodoro*.
 
 ## Música
 

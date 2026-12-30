@@ -108,6 +108,12 @@ class Chat:
 
 
 @dataclass(frozen=True)
+class Pomodoro:
+    focus_minutos: int = 25
+    descanso_minutos: int = 5
+
+
+@dataclass(frozen=True)
 class Proyectos:
     carpeta: str = ""  # donde se buscan commits nuevos; vacía, no se busca
 
@@ -123,6 +129,7 @@ class Config:
     capacidades: Capacidades = field(default_factory=Capacidades)
     chat: Chat = field(default_factory=Chat)
     proyectos: Proyectos = field(default_factory=Proyectos)
+    pomodoro: Pomodoro = field(default_factory=Pomodoro)
 
 
 def default_path() -> Path:
@@ -240,6 +247,9 @@ def validate(c: Config) -> None:
     for name in percentages:
         if not 0 < getattr(u, name) <= 100:
             raise ConfigError(f"umbrales.{name} tiene que ser mayor que 0 y no pasar de 100")
+    for name in ("focus_minutos", "descanso_minutos"):
+        if not 1 <= getattr(c.pomodoro, name) <= 180:
+            raise ConfigError(f"pomodoro.{name} tiene que estar entre 1 y 180")
     if c.chat.limite_respuesta < 0:
         raise ConfigError("chat.limite_respuesta no puede ser negativo")
     a = c.apariencia

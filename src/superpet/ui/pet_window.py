@@ -22,11 +22,15 @@ SPEECH_SIZES = (14, 13, 12, 11, 10)
 PETTED_MS = 2500
 CELEBRATION_MS = 7000
 OFFLINE_MS = 8000
+# Cuánto se espera otro clic. Tras el segundo, más: ya es casi seguro que viene el tercero.
+CLICK_WAIT_MS = 300
+THIRD_CLICK_WAIT_MS = 500
 SIGN_GAP = 3
 
 
 class PetWindow(QWidget):
     clicked = Signal()
+    triple_clicked = Signal()
     moved = Signal()  # el usuario la dejó en otro lugar
     mood_changed = Signal(str)  # estado y motivo, para mostrar
     shown_changed = Signal(bool)
@@ -56,6 +60,9 @@ class PetWindow(QWidget):
         self._press: QPoint | None = None  # posición global del clic
         self._grab = QPoint()  # del clic a la esquina de la ventana
         self._dragging = False
+        self._clicks = 0  # seguidos
+        self._click_timer = QTimer(self, singleShot=True, timeout=self._end_clicks)
+        self.second_click_hint = ""  # qué decir al segundo; vacío, nada
 
         self._speech_font = QFont()
         self._speech_font.setPixelSize(14)
@@ -65,6 +72,7 @@ class PetWindow(QWidget):
         self._reaction = Mood.CONTENT
         self._reaction_timer = QTimer(self, singleShot=True, timeout=self._start_animation)
         self._song = ""
+        self._countdown = ("", "")  # texto y color
         self._sign = LedSign(self)
         self._sign.changed.connect(self.update)
         self._player = Player(self)
@@ -111,7 +119,8 @@ class PetWindow(QWidget):
         # El letrero va pegado al cuerpo: usa el lugar libre de abajo y, si falta, se agrega.
         # Se reserva aunque no suene nada, para que la mascota no salte al empezar la música.
         self._sign_drop = self._renderer.free_below(Mood.NORMAL_MUSIC)
-        needed = self._sign.height + SIGN_GAP if _uses_sign(self._can) else 0
+        uses_sign = _uses_sign(self._can) or bool(self._countdown[0])
+        needed = self._sign.height + SIGN_GAP if uses_sign else 0
         self._sign_room = max(0, needed - self._sign_drop)
         self.setFixedSize(
             max(MIN_WIDTH, round(size.width() + 2 * MARGIN)),
@@ -151,15 +160,25 @@ class PetWindow(QWidget):
         self._song = song
         self._update_sign()
 
+    def set_countdown(self, text: str, color: str) -> None:
+        """La cuenta regresiva del letrero, que va antes que la canción; vacío, no hay."""
+        appears = bool(text) != bool(self._countdown[0])
+        self._countdown = (text, color)
+        if appears and not _uses_sign(self._can):
+            self._fit()  # no tenía lugar reservado
+        self._update_sign()
+
     def _update_sign(self) -> None:
-        text = ""
+        text = color = ""
         if self.shown_mood is Mood.OFFLINE:
             text = "SIN INTERNET"
         elif self.shown_mood is Mood.CONTENT_CRITICAL:
             pass  # sus papelitos usan ese lugar
+        elif self._countdown[0]:
+            text, color = self._countdown
         elif self._mood is Mood.NORMAL_MUSIC and self._can.letrero_musica:
             text = self._song
-        self._sign.show_text(text)
+        self._sign.show_text(text, color)
 
     def pet_it(self) -> None:
         if self.shown_mood in (Mood.CONTENT_CRITICAL, Mood.OFFLINE):
@@ -184,11 +203,12 @@ class PetWindow(QWidget):
     def speaking(self) -> bool:
         return bool(self._speech)
 
-    def say(self, text: str) -> None:
+    def say(self, text: str, ms: int = 0) -> None:
+        """`ms`: cuánto dura como mínimo; si no se indica, lo que lleva leerla."""
         if not self._can.globos:
             return
         self._speech = text
-        self._speech_timer.start(max(SPEECH_MS, len(text) * SPEECH_MS_PER_CHAR))
+        self._speech_timer.start(max(ms, SPEECH_MS, len(text) * SPEECH_MS_PER_CHAR))
         self.update()
 
     def say_phrase(self, reason: str = "") -> None:
@@ -198,10 +218,11 @@ class PetWindow(QWidget):
         text = self.phrase_source and self.phrase_source(self.shown_mood, reason, phrase)
         self.say(text or "\n".join(filter(None, (phrase, reason))))
 
-    def add_action(self, text: str, callback) -> None:
+    def add_action(self, text: str, callback) -> QAction:
         action = QAction(text, self.menu)
         action.triggered.connect(lambda: callback())
         self.menu.insertAction(self._quit_action, action)
+        return action
 
     def add_action_first(self, action: QAction) -> None:
         self.menu.insertAction(self.menu.actions()[0], action)
@@ -288,6 +309,7 @@ class PetWindow(QWidget):
         distance = (position - self._press).manhattanLength()
         if not self._dragging and distance >= QApplication.startDragDistance():
             self._dragging = True
+            self._forget_clicks()
             self.setCursor(Qt.CursorShape.ClosedHandCursor)
         if self._dragging:
             self.move(position - self._grab)
@@ -302,7 +324,27 @@ class PetWindow(QWidget):
             self._keep_on_screen()
             self.moved.emit()
         else:
-            self.clicked.emit()
+            self._count_click()
+
+    def _count_click(self) -> None:
+        self._clicks += 1
+        if self._clicks >= 3:
+            self._forget_clicks()
+            self.triple_clicked.emit()
+        elif self._clicks == 2:
+            self._click_timer.start(THIRD_CLICK_WAIT_MS)
+            if self.second_click_hint:
+                self.say(self.second_click_hint)
+        else:
+            self._click_timer.start(CLICK_WAIT_MS)
+
+    def _end_clicks(self) -> None:
+        self._clicks = 0
+        self.clicked.emit()
+
+    def _forget_clicks(self) -> None:
+        self._clicks = 0
+        self._click_timer.stop()
 
     def leaveEvent(self, event) -> None:
         self._strokes.reset()

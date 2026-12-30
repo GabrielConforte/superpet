@@ -106,6 +106,7 @@ def test_drag_moves_and_click_does_not(window):
     start, clicks = window.pos(), []
     window.clicked.connect(lambda: clicks.append(1))
     QTest.mouseClick(window, Qt.MouseButton.LeftButton, pos=QPoint(50, 100))
+    QTest.qWait(pet_window.CLICK_WAIT_MS + 60)
     assert window.pos() == start and clicks == [1]
     QTest.mousePress(window, Qt.MouseButton.LeftButton, pos=QPoint(50, 100))
     QTest.mouseMove(window, QPoint(90, 130))

@@ -71,3 +71,7 @@ personalidad = ""          # de la mascota; por ejemplo: "un gato sarcástico"
 [proyectos]
 # Carpeta donde están tus proyectos con Git, para festejar los commits. Solo se lee.
 carpeta = ''               # por ejemplo: 'C:\Users\vos\proyectos', con comillas simples
+
+[pomodoro]
+focus_minutos = 25
+descanso_minutos = 5

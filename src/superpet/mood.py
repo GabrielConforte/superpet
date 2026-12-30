@@ -21,6 +21,8 @@ class Mood(StrEnum):
     HOT = "acalorada"
     HOT_CRITICAL = "acalorada_critica"
     OVERWHELMED = "agobiada"
+    FOCUS = "focus"  # pomodoro
+    BREAK = "descanso"
     CONTENT = "contenta"  # reacción a una caricia
     CONTENT_CRITICAL = "contenta_critica"  # festejo: un commit o un proyecto terminado
 
@@ -58,6 +60,7 @@ class MoodEngine:
         self._cut_at: float | None = None
         self._music_at: float | None = None
         self._chatting = False
+        self.pomodoro: Mood | None = None  # FOCUS o BREAK, si hay uno en marcha
 
     def chat_started(self) -> None:
         self._chatting, self._cut_at = True, None
@@ -124,6 +127,8 @@ class MoodEngine:
                     "La respuesta llegó al límite",
                 ),
             )
+            # Solo le ganan los avisos importantes.
+            or (Diagnosis(self.pomodoro) if self.pomodoro else None)
             # Antes que dormida: mientras carga el modelo, Ollama todavía no lo lista.
             or first(can.reaccion_pensar, Mood.THINKING, (self._chatting, ""))
             # También antes que dormida: con Ollama apagado, si no, no se vería nunca.
