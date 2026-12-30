@@ -53,6 +53,32 @@ def test_stroke_needs_back_and_forth():
     assert not feed(StrokeDetector(), [0, 30, 0, 30, 0], step=1)  # demasiado lento
 
 
+def test_only_the_head_can_be_petted(window):
+    window.set_pet(pets.load(pets.BUILTIN_DIR / "gato-ascii"))
+    head = window._renderer.head(window._pet_area(), Mood.NORMAL)
+    petted = []
+    window.petted.connect(lambda: petted.append(1))
+
+    def stroke(y):
+        for i in range(8):
+            x = head.center().x() + (20 if i % 2 else -20)
+            QTest.mouseMove(window, QPoint(round(x), round(y)))
+
+    stroke(head.bottom() + 5)  # las patas
+    assert not petted
+    stroke(head.center().y())
+    assert petted
+
+
+@pytest.mark.parametrize("pet", ["gato-ascii", "gato-puntos"])
+def test_the_head_is_inside_the_window_in_every_mood(window, pet):
+    window.set_pet(pets.load(pets.BUILTIN_DIR / pet))
+    for mood in Mood:
+        head = window._renderer.head(window._pet_area(), mood)
+        assert head.width() > 50 and head.height() > 20
+        assert window.rect().toRectF().contains(head.center())
+
+
 def test_changes_mood_and_speaks(window):
     window.set_mood(Mood.HOT)
     assert window.shown_mood == Mood.HOT
@@ -381,3 +407,15 @@ def test_live_says_the_warnings_one_at_a_time(window, live):
         assert window._speech == said[-1]  # no se pisan
         window._hush()
     assert "30 % de llama3" in said[1] and "Quedan 9 GB en C:" in said[2] and said[3] == ""
+
+
+def test_petting_asks_for_priority_and_says_it(window, live):
+    window.pet_it()
+    assert live._thread._boost.is_set()
+    window._reaction_timer.stop()
+    window._hush()
+    live._on_boosted(True)
+    live.on_read(HOT)  # el estado nuevo habla primero
+    window._hush()
+    live.on_read(HOT)
+    assert "Te dejo pasar primero" in window._speech

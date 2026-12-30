@@ -92,6 +92,7 @@ class Capacidades:
     reaccion_crecimiento: bool = True
     reaccion_logros: bool = True
     caricias: bool = True
+    caricia_prioridad: bool = False  # cambia algo fuera de SuperPet: lo decide el usuario
     frases_contexto: bool = True
     globos: bool = True
     letrero_musica: bool = True

@@ -236,8 +236,7 @@ class PetWindow(QWidget):
         if self._speech:
             self._paint_speech(painter)
         if self._player.frame is not None:
-            body = self._body_rect().adjusted(MARGIN, 0, -MARGIN, -MARGIN - self._sign_room)
-            self._renderer.paint(painter, body, self.shown_mood, self._player.frame)
+            self._renderer.paint(painter, self._pet_area(), self.shown_mood, self._player.frame)
         self._sign.set_running(bool(self._sign.text))
         if self._sign.text:
             top = self.height() - MARGIN - self._sign_room - self._sign_drop + SIGN_GAP
@@ -247,6 +246,9 @@ class PetWindow(QWidget):
     def _body_rect(self) -> QRectF:
         top = MARGIN + self._speech_h
         return QRectF(0, top, self.width(), self.height() - top)
+
+    def _pet_area(self) -> QRectF:
+        return self._body_rect().adjusted(MARGIN, 0, -MARGIN, -MARGIN - self._sign_room)
 
     def _paint_speech(self, painter: QPainter) -> None:
         flags = Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap
@@ -277,7 +279,10 @@ class PetWindow(QWidget):
     def mouseMoveEvent(self, event) -> None:
         position = event.globalPosition().toPoint()
         if self._press is None:
-            if self._can.caricias and self._strokes.move(position.x(), time.monotonic()):
+            head = self._renderer.head(self._pet_area(), self.shown_mood)
+            if not self._can.caricias or not head.contains(event.position()):
+                self._strokes.reset()
+            elif self._strokes.move(position.x(), time.monotonic()):
                 self.pet_it()
             return
         distance = (position - self._press).manhattanLength()

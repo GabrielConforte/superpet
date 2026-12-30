@@ -11,6 +11,7 @@ from ..alerts import GrowthWatcher, LowDiskWatcher, SplitModelWatcher
 from ..config import Config
 from ..mood import REACTIONS, HogWatcher, MoodEngine, OfflineWatcher
 from ..ollama_chat import ChatStats
+from ..priority import Booster
 from ..projects import Commit, CommitWatcher
 from ..sensors import Monitor, Snapshot
 from .chat_window import ChatWindow
@@ -26,22 +27,35 @@ class MonitorThread(QThread):
     read = Signal(object)  # Snapshot
     failed = Signal(str)
     committed = Signal(object)  # Commit
+    boosted = Signal(bool)  # si se pudo darle prioridad al modelo
 
     def __init__(self, config: Config, parent: QObject | None = None):
         super().__init__(parent)
         self._config = config
         self._stop = threading.Event()
+        self._boost = threading.Event()  # pedido, a la espera de que este hilo lo atienda
 
     def configure(self, config: Config) -> None:
         self._config = config
 
+    def boost(self) -> None:
+        self._boost.set()
+
     def run(self) -> None:
+        booster = Booster()
+        try:
+            self._loop(booster)
+        finally:
+            booster.stop()
+
+    def _loop(self, booster: Booster) -> None:
         commits = CommitWatcher()
         with Monitor(self._config) as monitor:
             while not self._stop.is_set():
                 monitor.configure(self._config)
                 start = time.monotonic()
                 try:
+                    self._prioritize(booster)
                     self.read.emit(monitor.read())
                     on = self._config.capacidades.reaccion_logros
                     commits.configure(self._config.proyectos.carpeta if on else "")
@@ -52,6 +66,16 @@ class MonitorThread(QThread):
                     self.failed.emit(f"No se pudieron leer los sensores: {e}")
                 elapsed = time.monotonic() - start
                 self._stop.wait(max(0.1, self._config.general.intervalo_segundos - elapsed))
+
+    def _prioritize(self, booster: Booster) -> None:
+        now = time.monotonic()
+        if self._boost.is_set():
+            self._boost.clear()
+            booster.start(now)
+        if not self._config.capacidades.caricia_prioridad:
+            booster.stop()
+        elif (done := booster.update(now)) is not None:
+            self.boosted.emit(done)
 
     def stop(self) -> None:
         self._stop.set()
@@ -78,6 +102,8 @@ class Live(QObject):
         self._thread.read.connect(self.on_read)
         self._thread.failed.connect(self.panel.show_error)
         self._thread.committed.connect(self._on_commit)
+        self._thread.boosted.connect(self._on_boosted)
+        window.petted.connect(self._thread.boost)
         window.clicked.connect(self.toggle_panel)
         self.chat = ChatWindow(settings)
         self.speaker = Speaker(window, self.chat, settings)
@@ -104,6 +130,10 @@ class Live(QObject):
 
     def _on_commit(self, commit: Commit) -> None:
         self._window.celebrate(phrases.achievement(commit))
+
+    def _on_boosted(self, done: bool) -> None:
+        # Primero en la cola: es la respuesta a algo que el usuario acaba de hacer.
+        self._warnings.insert(0, phrases.boosted(self._last) if done else phrases.NOT_BOOSTED)
 
     def _project_finished(self) -> None:
         self._window.celebrate("Proyecto terminado")

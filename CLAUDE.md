@@ -74,6 +74,10 @@ python packaging/build.py              # dist/SuperPet.exe, solo en Windows (ext
 - **Avisos sueltos** (`alerts.py`, sin Qt): modelo partido entre GPU y RAM, poco disco y programa que
   crece sin parar. Son frases, no estados; `Live` las encola y las dice de a una. El consumo de VRAM
   por programa se descartó: en Windows, NVIDIA normalmente no lo informa.
+- **Prioridad al acariciar** (`priority.py`, pedido del usuario): lo único que SuperPet modifica fuera
+  de sus archivos, por eso viene apagado. Sube solo el proceso del modelo a "alta" (Ollama ya lo lanza
+  "por encima de lo normal"), nunca a "tiempo real", y lo restaura a los 10 minutos, al apagarlo o al
+  cerrar. La caricia vale solo sobre la cabeza (`cabeza` en `mascota.toml`).
 - **Logros** (`projects.py`, sin Qt): los commits se detectan leyendo `.git/logs/HEAD` de los
   proyectos de la carpeta elegida, sin hooks ni escribir nada. Cuentan commits y fusiones; no
   `amend`, `pull` ni `rebase`. "Cerrar un proyecto" es una opción del menú: no se puede deducir.

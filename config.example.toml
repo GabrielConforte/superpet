@@ -56,6 +56,7 @@ reaccion_modelo = true     # el modelo no entró entero en la GPU
 reaccion_crecimiento = true    # un programa ocupa cada vez más RAM; necesita vigilar_programas
 reaccion_logros = true     # commits y proyectos terminados
 caricias = true
+caricia_prioridad = false  # true: acariciarla le da prioridad de CPU al modelo por 10 minutos
 frases_contexto = true     # false: solo las frases fijas de la mascota
 globos = true
 letrero_musica = true      # el nombre de la canción, debajo de la mascota

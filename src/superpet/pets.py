@@ -52,6 +52,7 @@ class Pet:
     animations: dict[Mood, Animation]  # siempre tiene todos los estados
     columns: int  # medida que comparten todos los cuadros
     rows: int
+    head: int = 100  # % del alto del cuerpo, desde arriba, donde se la acaricia
 
 
 def load(folder: Path) -> Pet:
@@ -62,6 +63,10 @@ def load(folder: Path) -> Pet:
     for name in states:
         if name not in list(Mood):
             raise PetError(f"{folder.name}: estado desconocido: {name}")
+
+    head = settings.get("cabeza", 100)
+    if type(head) is not int or not 1 <= head <= 100:
+        raise PetError(f"{folder.name}: cabeza tiene que ser un entero de 1 a 100")
 
     own = {}
     for mood in Mood:
@@ -81,6 +86,7 @@ def load(folder: Path) -> Pet:
         },
         columns=max((len(line) for frame in frames for line in frame), default=_DEFAULT_SIZE[0]),
         rows=max((len(frame) for frame in frames), default=_DEFAULT_SIZE[1]),
+        head=head,
     )
 
 

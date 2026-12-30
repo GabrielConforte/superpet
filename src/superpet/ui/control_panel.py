@@ -404,7 +404,8 @@ _ABILITIES = (
             ("reaccion_modelo", "Un modelo que no entra entero en la GPU"),
             ("reaccion_crecimiento", "Un programa que ocupa cada vez más RAM"),
             ("reaccion_logros", "Commits en tus proyectos (elegí la carpeta abajo)"),
-            ("caricias", "Caricias con el mouse"),
+            ("caricias", "Caricias con el mouse, sobre la cabeza"),
+            ("caricia_prioridad", "Acariciarla le da prioridad de CPU al modelo por 10 minutos"),
         ),
     ),
     (

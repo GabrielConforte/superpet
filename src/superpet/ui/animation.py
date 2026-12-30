@@ -170,6 +170,39 @@ class PetRenderer:
         animation = self._pet.animations[mood]
         return 0 if animation.images else _body_rows(animation)[1] * self._cell_h
 
+    def head(self, area: QRectF, mood: Mood) -> QRectF:
+        """Dónde está la cabeza al dibujarla en `area`, con un poco de margen."""
+        box = self._box(area)
+        animation = self._pet.animations[mood]
+        share = self._pet.head / 100
+        if animation.images:
+            return QRectF(box.topLeft(), QSizeF(box.width(), box.height() * share))
+        first, last = _body_rows(animation)
+        last = first - (first - last) * share
+        columns = [
+            column
+            for frame in animation.frames
+            for i, line in enumerate(frame)
+            if last < len(frame) - i <= first
+            for column, char in enumerate(line)
+            if char not in _BLANK and char not in animation.accents
+        ]
+        left, right = min(columns, default=0), max(columns, default=-1) + 1
+        rect = QRectF(
+            box.left() + left * self._cell_w,
+            box.bottom() - first * self._cell_h,
+            (right - left) * self._cell_w,
+            (first - last) * self._cell_h,
+        )
+        return rect.adjusted(-self._cell_w, -self._cell_h / 2, self._cell_w, 0)
+
+    def _box(self, area: QRectF) -> QRectF:
+        """El dibujo va centrado y apoyado en el borde inferior de `area`."""
+        box = QRectF(QPointF(0, 0), self.size)
+        box.moveCenter(area.center())
+        box.moveBottom(area.bottom())
+        return box
+
     def clip(self, mood: Mood) -> Clip:
         if mood not in self._clips:
             self._clips[mood] = self._load(self._pet.animations[mood])
@@ -192,10 +225,7 @@ class PetRenderer:
         return tuple(steps)
 
     def paint(self, painter: QPainter, area: QRectF, mood: Mood, frame: Frame | QPixmap) -> None:
-        """Dibuja centrado y apoyado en el borde inferior de `area`."""
-        box = QRectF(0, 0, self.size.width(), self.size.height())
-        box.moveCenter(area.center())
-        box.moveBottom(area.bottom())
+        box = self._box(area)
         if isinstance(frame, QPixmap):
             size = QSizeF(frame.size()).scaled(box.size(), Qt.AspectRatioMode.KeepAspectRatio)
             target = QRectF(QPointF(box.center().x() - size.width() / 2, 0), size)

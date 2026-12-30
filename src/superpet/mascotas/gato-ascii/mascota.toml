@@ -6,6 +6,8 @@
 #   frase:   lo que dice al entrar en ese estado
 #   acentos: caracteres que se pintan de otro color (gotas, humo, corazones...)
 nombre = "Gato"
+# Qué parte del cuerpo es la cabeza, en % desde arriba: ahí se la acaricia. Sin esto, es todo.
+cabeza = 55
 
 [estados.normal]
 color = "#4df3ff"

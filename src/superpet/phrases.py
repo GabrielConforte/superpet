@@ -46,6 +46,13 @@ def hog(hog: Hog) -> str:
     return f"{hog.name} está {using} el {hog.pct:.0f} % de la {hog.resource}. {advice}"
 
 
+def boosted(s: Snapshot | None) -> str:
+    return f"¡Dale, {_model(s)}! Te dejo pasar primero por 10 minutos."
+
+
+NOT_BOOSTED = "Windows no me dejó darle prioridad al modelo."
+
+
 def split_model(model: OllamaModel, pct: float) -> str:
     name = _short(model.name)
     if not model.size_vram:

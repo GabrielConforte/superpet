@@ -23,14 +23,15 @@ class RunnerSensor:
 
     def read(self) -> RunnerReading:
         readings = []
-        for process in self._find():
+        for process in self.find():
             try:
                 readings.append(self._read_slots(process) or self._read_cpu(process))
             except psutil.Error:  # terminó mientras lo leíamos, o sin permiso
                 continue
         return _merge(readings)
 
-    def _find(self) -> list[psutil.Process]:
+    def find(self) -> list[psutil.Process]:
+        """Los procesos de los modelos cargados en Ollama."""
         seen = {}
         for process in psutil.process_iter(["name"]):
             name = (process.info["name"] or "").lower()

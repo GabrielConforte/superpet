@@ -43,7 +43,7 @@ py -m venv .venv
 ```
 
 - **Arrastrala** para moverla y **hacele clic** para abrir o cerrar los medidores.
-- **Acariciala** pasando el mouse de un lado a otro sobre ella, sin apretar.
+- **Acariciala** pasando el mouse de un lado a otro sobre la cabeza, sin apretar.
 - **Clic derecho** para el menú, con el panel de control.
 - **Ícono en la bandeja**, junto al reloj: clic para ocultarla o mostrarla.
 
@@ -88,6 +88,13 @@ cada programa, y si sigue igual insiste a la media hora. Solo avisa: nunca cierr
 Windows ni a Ollama.
 
 Los límites están en *Panel de control > Umbrales*, y se apaga en *Capacidades > Programas*.
+
+## Prioridad para el modelo
+
+Si lo activás en *Panel de control > Capacidades*, acariciarla le da al modelo de Ollama prioridad
+de CPU alta durante 10 minutos; después, o al cerrar SuperPet, vuelve a la que tenía. Otra caricia
+empieza a contar de nuevo. Ayuda cuando otros programas ocupan la CPU; si el modelo entra entero en
+la GPU casi no se nota. Mientras dura, el resto de la PC puede andar más lento.
 
 ## Otros avisos
 
