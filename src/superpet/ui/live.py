@@ -1,0 +1,71 @@
+"""Modo normal: la mascota y los medidores siguen a los sensores."""
+
+import threading
+import time
+import traceback
+
+from PySide6.QtCore import QObject, QThread, Signal
+
+from ..config import Config
+from ..mood import MoodEngine
+from ..sensors import Monitor, Snapshot
+from .meters_panel import MetersPanel
+from .pet_window import PetWindow
+
+
+class MonitorThread(QThread):
+    """Lee los sensores aparte, porque cada lectura puede bloquear hasta un par de segundos."""
+
+    read = Signal(object)  # Snapshot
+    failed = Signal(str)
+
+    def __init__(self, config: Config, parent: QObject | None = None):
+        super().__init__(parent)
+        self._config = config
+        self._stop = threading.Event()
+
+    def run(self) -> None:
+        with Monitor(self._config) as monitor:
+            while not self._stop.is_set():
+                start = time.monotonic()
+                try:
+                    self.read.emit(monitor.read())
+                except Exception as e:  # un error imprevisto no tiene que dejar la mascota muda
+                    traceback.print_exc()
+                    self.failed.emit(f"No se pudieron leer los sensores: {e}")
+                elapsed = time.monotonic() - start
+                self._stop.wait(max(0.1, self._config.general.intervalo_segundos - elapsed))
+
+    def stop(self) -> None:
+        self._stop.set()
+        self.wait()
+
+
+class Live(QObject):
+    def __init__(self, window: PetWindow, config: Config):
+        super().__init__(window)
+        self._window = window
+        self._engine = MoodEngine(config.umbrales)
+        self.panel = MetersPanel(config.umbrales)
+        self._thread = MonitorThread(config, self)
+        self._thread.read.connect(self.on_read)
+        self._thread.failed.connect(self.panel.show_error)
+        window.clicked.connect(self.toggle_panel)
+        window.add_action("Medidores", self.toggle_panel)
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._thread.stop()
+
+    def on_read(self, snapshot: Snapshot) -> None:
+        diagnosis = self._engine.update(snapshot, time.monotonic())
+        self._window.set_mood(diagnosis.mood, diagnosis.reason)
+        self.panel.show_reading(snapshot, diagnosis)
+
+    def toggle_panel(self) -> None:
+        if self.panel.isVisible():
+            self.panel.hide()
+        else:
+            self.panel.show_beside(self._window)

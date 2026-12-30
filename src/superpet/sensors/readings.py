@@ -52,8 +52,24 @@ class OllamaReading:
 
 
 @dataclass(frozen=True)
+class RunnerReading:
+    """Actividad del modelo. Todo en None si no hay ninguno cargado."""
+
+    generating: bool | None = None
+    context_used: int | None = None  # tokens
+    context_total: int | None = None
+
+    @property
+    def context_pct(self) -> float | None:
+        if self.context_used is None or not self.context_total:
+            return None
+        return min(100.0, 100 * self.context_used / self.context_total)
+
+
+@dataclass(frozen=True)
 class Snapshot:
     gpu: GpuReading
     system: SystemReading
     cpu_temp: CpuTempReading
     ollama: OllamaReading
+    runner: RunnerReading = RunnerReading()

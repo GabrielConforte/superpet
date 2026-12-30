@@ -4,7 +4,16 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
 from superpet import pets
+from superpet.config import Config, General
 from superpet.mood import Mood
+from superpet.sensors import (
+    CpuTempReading,
+    GpuReading,
+    OllamaReading,
+    Snapshot,
+    SystemReading,
+)
+from superpet.ui import live as live_module
 from superpet.ui import pet_window
 from superpet.ui.demo import Demo
 from superpet.ui.strokes import StrokeDetector
@@ -58,9 +67,10 @@ def test_animation_advances(window):
 
 
 def test_drag_moves_and_click_does_not(window):
-    start = window.pos()
+    start, clicks = window.pos(), []
+    window.clicked.connect(lambda: clicks.append(1))
     QTest.mouseClick(window, Qt.MouseButton.LeftButton, pos=QPoint(50, 100))
-    assert window.pos() == start and window._speech
+    assert window.pos() == start and clicks == [1]
     QTest.mousePress(window, Qt.MouseButton.LeftButton, pos=QPoint(50, 100))
     QTest.mouseMove(window, QPoint(90, 130))
     QTest.mouseRelease(window, Qt.MouseButton.LeftButton, pos=QPoint(50, 100))
@@ -84,3 +94,63 @@ def test_demo_cycles_and_holds(window):
     demo.mood_actions[Mood.HOT].trigger()
     assert window.mood == Mood.HOT and not demo._timer.isActive()
     assert not demo.cycle_action.isChecked()
+
+
+HOT = Snapshot(
+    GpuReading("RTX", 84, 99, 7, 8),
+    SystemReading(10, 50, 5, 10),
+    CpuTempReading(error="LibreHardwareMonitor no responde"),
+    OllamaReading(error="Ollama no responde"),
+)
+
+
+@pytest.fixture
+def live(window, monkeypatch):
+    """Modo normal con lecturas de mentira; una lectura None simula un error imprevisto."""
+    readings = [None, HOT]
+
+    class FakeMonitor:
+        def __init__(self, config):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            pass
+
+        def read(self):
+            reading = readings.pop(0) if len(readings) > 1 else readings[0]
+            if reading is None:
+                raise RuntimeError("falla de prueba")
+            return reading
+
+    monkeypatch.setattr(live_module, "Monitor", FakeMonitor)
+    live = live_module.Live(window, Config(general=General(intervalo_segundos=0.05)))
+    yield live
+    live.stop()
+    live.panel.hide()
+
+
+def test_live_survives_an_error_and_follows_the_sensors(window, live, capsys):
+    live.start()
+    for _ in range(60):
+        if window.mood == Mood.HOT:
+            break
+        QTest.qWait(50)
+    assert window.mood == Mood.HOT
+    assert "GPU a 84 °C" in window._speech
+    assert live.panel._title.text() == "Acalorada: GPU a 84 °C"
+    texts = [text.text() for _, text, _ in live.panel._rows]
+    assert "84 °C  (alto)" in texts
+    assert "no disponible (Ollama no responde)" in texts
+
+
+def test_click_toggles_panel_inside_the_screen(window, live):
+    live.on_read(HOT)
+    window.clicked.emit()
+    assert live.panel.isVisible()
+    assert live.panel.screen().availableGeometry().contains(live.panel.geometry())
+    assert not live.panel.geometry().intersects(window.geometry())
+    window.clicked.emit()
+    assert not live.panel.isVisible()

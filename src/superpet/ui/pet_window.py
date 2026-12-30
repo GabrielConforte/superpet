@@ -2,8 +2,8 @@
 
 import time
 
-from PySide6.QtCore import QPoint, QPointF, QRectF, Qt, QTimer
-from PySide6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen
+from PySide6.QtCore import QPoint, QPointF, QRectF, Qt, QTimer, Signal
+from PySide6.QtGui import QAction, QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
 
 from ..mood import Mood
@@ -18,6 +18,8 @@ PETTED_MS = 2500
 
 
 class PetWindow(QWidget):
+    clicked = Signal()
+
     def __init__(self, pet: Pet):
         super().__init__()
         self.setWindowTitle("SuperPet")
@@ -35,6 +37,7 @@ class PetWindow(QWidget):
 
         self._pet = pet
         self._mood = Mood.CONTENT
+        self._reason = ""
         self._frame = 0
         self._speech = ""
         self._strokes = StrokeDetector()
@@ -78,13 +81,15 @@ class PetWindow(QWidget):
     def shown_mood(self) -> Mood:
         return Mood.PETTED if self._petted_timer.isActive() else self._mood
 
-    def set_mood(self, mood: Mood) -> None:
+    def set_mood(self, mood: Mood, reason: str = "") -> None:
+        """`reason`: el dato que explica el estado; se suma a la frase de la mascota."""
+        self._reason = reason
         if mood == self._mood:
             return
         self._mood = mood
         if not self._petted_timer.isActive():
             self._start_animation()
-            self.say(self._animation.phrase)
+            self.say_phrase()
 
     def pet_it(self) -> None:
         self._petted_timer.start(PETTED_MS)
@@ -95,6 +100,15 @@ class PetWindow(QWidget):
         self._speech = text
         self._speech_timer.start(SPEECH_MS)
         self.update()
+
+    def say_phrase(self) -> None:
+        reason = "" if self.shown_mood is Mood.PETTED else self._reason
+        self.say("\n".join(filter(None, (self._animation.phrase, reason))))
+
+    def add_action(self, text: str, callback) -> None:
+        action = QAction(text, self.menu)
+        action.triggered.connect(lambda: callback())
+        self.menu.insertAction(self._quit_action, action)
 
     def add_menu(self, menu: QMenu) -> None:
         self.menu.insertMenu(self._quit_action, menu)
@@ -197,7 +211,7 @@ class PetWindow(QWidget):
             self.setCursor(Qt.CursorShape.OpenHandCursor)
             self._keep_on_screen()
         else:
-            self.say(self._animation.phrase)
+            self.clicked.emit()
 
     def leaveEvent(self, event) -> None:
         self._strokes.reset()

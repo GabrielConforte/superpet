@@ -1,0 +1,77 @@
+import pytest
+
+from superpet.config import Umbrales
+from superpet.mood import Mood, MoodEngine
+from superpet.sensors import (
+    CpuTempReading,
+    GpuReading,
+    OllamaModel,
+    OllamaReading,
+    RunnerReading,
+    Snapshot,
+    SystemReading,
+)
+
+LOADED = OllamaReading((OllamaModel("m"),))
+
+
+def snap(gpu=50, cpu_temp=50, vram=50, cpu=10, ram=50, ollama=LOADED, generating=False, context=10):
+    return Snapshot(
+        GpuReading("RTX", gpu, 0, vram, 100),
+        SystemReading(cpu, ram, ram, 100),
+        CpuTempReading(cpu_temp),
+        ollama,
+        RunnerReading(generating, context, 100),
+    )
+
+
+@pytest.fixture
+def engine():
+    return MoodEngine(Umbrales())
+
+
+@pytest.mark.parametrize(
+    ("changes", "mood", "reason"),
+    [
+        ({}, Mood.CONTENT, ""),
+        ({"generating": True}, Mood.THINKING, ""),
+        ({"ollama": OllamaReading()}, Mood.ASLEEP, "Sin modelo cargado"),
+        ({"ollama": OllamaReading(error="Ollama no responde")}, Mood.ASLEEP, "Ollama no responde"),
+        ({"context": 80}, Mood.ANNOYED, "Contexto al 80 %"),
+        ({"context": 95}, Mood.ANNOYED_CRITICAL, "Contexto al 95 %"),
+        ({"ram": 90}, Mood.OVERWHELMED, "RAM al 90 %"),
+        ({"vram": 94}, Mood.CONTENT, ""),
+        ({"vram": 95}, Mood.OVERWHELMED, "VRAM al 95 %"),
+        ({"gpu": 80}, Mood.HOT, "GPU a 80 °C"),
+        ({"cpu_temp": 85}, Mood.HOT, "CPU a 85 °C"),
+        ({"gpu": 87}, Mood.HOT_CRITICAL, "GPU a 87 °C"),
+        # Prioridades
+        ({"gpu": 80, "cpu_temp": 95}, Mood.HOT_CRITICAL, "CPU a 95 °C"),
+        ({"gpu": 80, "ram": 99, "context": 99, "generating": True}, Mood.HOT, "GPU a 80 °C"),
+        ({"ram": 99, "context": 99}, Mood.OVERWHELMED, "RAM al 99 %"),
+        ({"context": 80, "generating": True}, Mood.ANNOYED, "Contexto al 80 %"),
+        # Sin modelo, el contexto que haya quedado no cuenta
+        ({"context": 99, "ollama": OllamaReading()}, Mood.ASLEEP, "Sin modelo cargado"),
+    ],
+)
+def test_decides(engine, changes, mood, reason):
+    diagnosis = engine.update(snap(**changes), 0)
+    assert (diagnosis.mood, diagnosis.reason) == (mood, reason)
+
+
+def test_missing_data_is_not_an_alarm(engine):
+    blind = Snapshot(
+        GpuReading(error="x"), SystemReading(1, 1, 1, 100), CpuTempReading(error="x"), LOADED
+    )
+    assert engine.update(blind, 0).mood is Mood.CONTENT
+
+
+def test_does_not_flicker_around_a_threshold(engine):
+    moods = [engine.update(snap(gpu=t), 0).mood for t in (79, 80, 78, 79, 76, 79)]
+    assert moods == [Mood.CONTENT, Mood.HOT, Mood.HOT, Mood.HOT, Mood.CONTENT, Mood.CONTENT]
+
+
+def test_cpu_has_to_be_sustained(engine):
+    readings = [(0, 95), (8, 95), (9, 20), (10, 95), (19, 95), (20, 95)]
+    moods = [engine.update(snap(cpu=pct), now).mood for now, pct in readings]
+    assert moods == [Mood.CONTENT] * 5 + [Mood.OVERWHELMED]

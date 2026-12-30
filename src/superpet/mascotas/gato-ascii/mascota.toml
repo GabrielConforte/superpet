@@ -18,7 +18,7 @@ frase = "Estoy pensando..."
 [estados.dormida]
 color = "#c9c4f0"
 ms = 700
-frase = "Zzz... no hay ningún modelo cargado."
+frase = "Zzz..."
 acentos = { z = "#8f86e0", Z = "#8f86e0" }
 
 [estados.sin_aliento]
@@ -60,4 +60,4 @@ acentos = { "*" = "#ffe14d" }
 color = "#ffd0e0"
 ms = 350
 frase = "Prrr..."
-acentos = { "<" = "#ff5c8a", ">" = "#ff5c8a", "3" = "#ff5c8a" }
+acentos = { "<" = "#ff5c8a", "3" = "#ff5c8a" }

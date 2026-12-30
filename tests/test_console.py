@@ -2,12 +2,14 @@ import pytest
 
 from superpet.__main__ import main
 from superpet.config import Umbrales
-from superpet.console import GIB, render
+from superpet.console import render
+from superpet.meters import GIB
 from superpet.sensors import (
     CpuTempReading,
     GpuReading,
     OllamaModel,
     OllamaReading,
+    RunnerReading,
     Snapshot,
     SystemReading,
 )
@@ -22,13 +24,15 @@ def test_render_everything_available():
             SYSTEM,
             CpuTempReading(86),
             OllamaReading((OllamaModel("llama3.2", 4 * GIB, 2 * GIB, 8192),)),
+            RunnerReading(True, 7000, 8192),
         ),
         Umbrales(),
     )
     assert "88 °C  [CRÍTICO]" in text
     assert "86 °C  [ALTO]" in text
     assert "30.0 de 32.0 GiB, 95 %  [ALTO]" in text
-    assert "8192 tokens" in text
+    assert "7000 de 8192 tokens, 85 %  [ALTO]" in text
+    assert "generando" in text
     assert "4.0 GiB, 50 % en GPU" in text
 
 

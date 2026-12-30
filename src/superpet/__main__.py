@@ -16,7 +16,7 @@ def main(argv: list[str] | None = None) -> int:
             stream.reconfigure(errors="replace")
 
     parser = argparse.ArgumentParser(
-        prog="superpet", description="Mascota virtual para tu IA local"
+        prog="superpet", description="Mascota virtual para tu IA local. Sin opciones, la abre."
     )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--demo", action="store_true", help="abre la mascota y recorre sus estados")
@@ -27,16 +27,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.una_vez and not args.datos:
         parser.error("--una-vez se usa junto con --datos")
     if args.demo:
-        return run_demo()
-    if not args.datos:
-        parser.print_help()
-        return 0
+        return run_window(lambda app: app.run_demo())
 
     try:
         cfg = config.load(args.config)
     except config.ConfigError as e:
         print(f"Error de configuración: {e}", file=sys.stderr)
         return 2
+    if not args.datos:
+        return run_window(lambda app: app.run_live(cfg))
     try:
         show_readings(cfg, once=args.una_vez)
     except KeyboardInterrupt:
@@ -44,12 +43,12 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-def run_demo() -> int:
+def run_window(run) -> int:
     # Import tardío: --datos no necesita cargar Qt.
     from .ui import app
 
     try:
-        return app.run_demo()
+        return run(app)
     except pets.PetError as e:
         print(f"Error en la mascota: {e}", file=sys.stderr)
         return 2

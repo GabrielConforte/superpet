@@ -39,6 +39,10 @@ class Umbrales:
     cpu_temp_alta: float = 85.0
     cpu_temp_critica: float = 95.0
     carga_alta: float = 90.0
+    vram_alta: float = 95.0
+    cpu_sostenida_segundos: float = 10.0
+    contexto_alto: float = 80.0
+    contexto_critico: float = 95.0
 
 
 @dataclass(frozen=True)
@@ -121,5 +125,10 @@ def _validate(c: Config) -> None:
         raise ConfigError("umbrales.gpu_temp_alta tiene que ser menor que gpu_temp_critica")
     if u.cpu_temp_alta >= u.cpu_temp_critica:
         raise ConfigError("umbrales.cpu_temp_alta tiene que ser menor que cpu_temp_critica")
-    if not 0 < u.carga_alta <= 100:
-        raise ConfigError("umbrales.carga_alta tiene que estar entre 0 y 100")
+    if u.contexto_alto >= u.contexto_critico:
+        raise ConfigError("umbrales.contexto_alto tiene que ser menor que contexto_critico")
+    for name in ("carga_alta", "vram_alta", "contexto_alto", "contexto_critico"):
+        if not 0 < getattr(u, name) <= 100:
+            raise ConfigError(f"umbrales.{name} tiene que ser mayor que 0 y no pasar de 100")
+    if u.cpu_sostenida_segundos < 0:
+        raise ConfigError("umbrales.cpu_sostenida_segundos no puede ser negativo")

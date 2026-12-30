@@ -1,6 +1,6 @@
 """Modelos cargados en Ollama (/api/ps).
 
-Ollama solo informa los tokens usados a quien hizo cada pedido, así que no están acá.
+La actividad y el contexto usado no están en esta API: ver runner.py.
 """
 
 from . import http

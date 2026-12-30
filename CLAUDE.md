@@ -6,6 +6,7 @@ Mascota de escritorio (Windows 11) que refleja el estado de Ollama y de la PC. O
 
 ```
 python -m pip install -e ".[dev]"      # instalar (en Windows: .venv\Scripts\python)
+python -m superpet                     # mascota siguiendo a los sensores
 python -m superpet --demo              # mascota recorriendo sus estados, sin sensores
 python -m superpet --datos             # sensores en consola; --una-vez para una sola lectura
 python -m pytest                       # tests
@@ -22,22 +23,28 @@ python -m ruff check .                 # lint
 
 1. **Base y sensores** (hecha): configuración y datos en consola.
 2. **Mascota ASCII flotante** (hecha): todas las animaciones y `--demo`.
-3. Conexión real: estados con datos en vivo y medidores.
+3. **Conexión real** (hecha): estados con datos en vivo y medidores.
 4. Panel de control: Apariencia, Animaciones, Capacidades, Umbrales; carga de imágenes.
-5. Tokens y chat: chat con el modelo y proxy opcional.
+5. Tokens y chat: chat con el modelo; "sin aliento" (respuesta cortada por límite de salida).
 6. Cierre: `.exe`, bandeja del sistema, inicio opcional con Windows.
 
 ## Decisiones
 
 - **Python + PySide6** (solo `PySide6-Essentials`): liviano y con acceso directo a NVML.
+- **Dibujo del gato** (pedido del usuario): la cara es siempre `O.O` u `OwO`, sin bigotes ni boca
+  aparte. La boca se dibuja, en la fila de abajo, solo cuando está abierta. Excepciones: dormida
+  (`-.-`) y molesta (`>.<`).
 - **Mascota:** gato ASCII. Cada mascota es una carpeta con `mascota.toml` y, por estado, un `.txt`
   de cuadros o imágenes (PNG, GIF, WebP, secuencia). Los estados sin imagen siguen en ASCII.
   La original no se modifica: editarla crea una copia.
 - **Estados, de mayor a menor prioridad:** acalorada (temperatura de GPU o CPU), agobiada (RAM,
-  VRAM o CPU sostenida), molesta (contexto: 80 % / 95 %), sin aliento (respuesta cortada por
+  VRAM o CPU sostenida 10 s), molesta (contexto: 80 % / 95 %), sin aliento (respuesta cortada por
   límite de salida), pensando, dormida, contenta.
-- **Tokens:** Ollama los informa solo a quien hizo el pedido. Para ver los de otras apps habrá un
-  proxy local (11435 -> 11434), desactivado por defecto y sin guardar conversaciones.
+- **Actividad y contexto usado:** se leen de `/slots` del proceso `llama-server` que lanza Ollama
+  (`sensors/runner.py`), verificado con Ollama 0.40 en Linux. Sirve para cualquier app y no expone
+  el texto. Es un detalle interno: si falta, la actividad se deduce por CPU y el contexto queda
+  como no disponible. Reemplaza al proxy del plan original, que solo volvería como respaldo.
+- **VRAM:** umbral propio (95 %), porque Ollama la llena a propósito.
 - **Temperatura de CPU:** vía el servidor web de LibreHardwareMonitor, opcional, porque leerla en
   Windows requiere un driver con permisos de administrador.
 

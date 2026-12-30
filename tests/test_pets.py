@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from superpet import pets
@@ -62,3 +64,14 @@ def test_content_is_required_and_not_empty(folder):
     (folder / "contenta.txt").unlink()
     with pytest.raises(pets.PetError, match="obligatorio"):
         pets.load(folder)
+
+
+def test_builtin_cat_shows_mouth_only_when_open():
+    """La cara no lleva boca aparte: se dibuja solo si está abierta."""
+    pet = pets.load(BUILTIN)
+    open_mouth = {Mood.OUT_OF_BREATH, Mood.ANNOYED_CRITICAL, Mood.HOT, Mood.HOT_CRITICAL}
+    for mood, animation in pet.animations.items():
+        mouths = {re.search(r"/ +([oOU]) +\\", f[-2]) is not None for f in animation.frames}
+        assert (True in mouths) == (mood in open_mouth), mood
+        if mood not in {Mood.ASLEEP, Mood.ANNOYED, Mood.ANNOYED_CRITICAL}:
+            assert all("O.O" in f[-3] or "OwO" in f[-3] for f in animation.frames), mood

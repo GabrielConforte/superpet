@@ -1,6 +1,10 @@
-"""Estados de ánimo de la mascota."""
+"""Estados de ánimo de la mascota y cómo se deciden."""
 
+from dataclasses import dataclass
 from enum import StrEnum
+
+from .config import Umbrales
+from .sensors import Snapshot
 
 
 class Mood(StrEnum):
@@ -20,3 +24,81 @@ class Mood(StrEnum):
     @property
     def label(self) -> str:
         return self.value.replace("_critica", " (crítica)").replace("_", " ").capitalize()
+
+
+@dataclass(frozen=True)
+class Diagnosis:
+    mood: Mood
+    reason: str = ""
+
+
+class MoodEngine:
+    """Decide el estado a partir de los sensores.
+
+    Guarda memoria entre lecturas para no parpadear: una vez superado un umbral, el valor tiene
+    que bajar MARGIN puntos (o grados) por debajo para que se considere resuelto.
+    """
+
+    MARGIN = 3
+
+    def __init__(self, thresholds: Umbrales):
+        self._t = thresholds
+        self._active: set[str] = set()
+        self._cpu_busy_since: float | None = None
+
+    def update(self, s: Snapshot, now: float) -> Diagnosis:
+        """`now`: segundos de un reloj monótono."""
+        t = self._t
+        # Se evalúan todos siempre, aunque gane uno, para que cada uno conserve su memoria.
+        gpu, cpu = s.gpu.temp_c, s.cpu_temp.temp_c
+        gpu_critical = self._over("gpu_critical", gpu, t.gpu_temp_critica)
+        cpu_critical = self._over("cpu_critical", cpu, t.cpu_temp_critica)
+        gpu_hot = self._over("gpu_hot", gpu, t.gpu_temp_alta)
+        cpu_hot = self._over("cpu_hot", cpu, t.cpu_temp_alta)
+        vram = self._over("vram", s.gpu.vram_pct, t.vram_alta)
+        ram = self._over("ram", s.system.ram_pct, t.carga_alta)
+        cpu_load = self._sustained_cpu(s.system.cpu_pct, now)
+        context = s.runner.context_pct if s.ollama.models else None
+        context_critical = self._over("context_critical", context, t.contexto_critico)
+        context_high = self._over("context_high", context, t.contexto_alto)
+
+        def first(mood: Mood, *candidates: tuple[bool, str]) -> Diagnosis | None:
+            return next((Diagnosis(mood, reason) for over, reason in candidates if over), None)
+
+        gpu_text, cpu_text = f"GPU a {gpu or 0:.0f} °C", f"CPU a {cpu or 0:.0f} °C"
+        context_text = f"Contexto al {context or 0:.0f} %"
+        return (
+            first(Mood.HOT_CRITICAL, (gpu_critical, gpu_text), (cpu_critical, cpu_text))
+            or first(Mood.HOT, (gpu_hot, gpu_text), (cpu_hot, cpu_text))
+            or first(
+                Mood.OVERWHELMED,
+                (ram, f"RAM al {s.system.ram_pct:.0f} %"),
+                (vram, f"VRAM al {s.gpu.vram_pct or 0:.0f} %"),
+                (cpu_load, f"CPU al {s.system.cpu_pct:.0f} %"),
+            )
+            or first(Mood.ANNOYED_CRITICAL, (context_critical, context_text))
+            or first(Mood.ANNOYED, (context_high, context_text))
+            or first(
+                Mood.ASLEEP,
+                (s.ollama.error is not None, s.ollama.error or ""),
+                (not s.ollama.models, "Sin modelo cargado"),
+            )
+            or first(Mood.THINKING, (s.runner.generating is True, ""))
+            or Diagnosis(Mood.CONTENT)
+        )
+
+    def _over(self, key: str, value: float | None, threshold: float) -> bool:
+        limit = threshold - self.MARGIN if key in self._active else threshold
+        if value is not None and value >= limit:
+            self._active.add(key)
+            return True
+        self._active.discard(key)
+        return False
+
+    def _sustained_cpu(self, pct: float, now: float) -> bool:
+        if not self._over("cpu_load", pct, self._t.carga_alta):
+            self._cpu_busy_since = None
+            return False
+        if self._cpu_busy_since is None:
+            self._cpu_busy_since = now
+        return now - self._cpu_busy_since >= self._t.cpu_sostenida_segundos

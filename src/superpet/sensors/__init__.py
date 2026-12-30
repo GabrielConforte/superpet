@@ -6,6 +6,7 @@ from .readings import (
     GpuReading,
     OllamaModel,
     OllamaReading,
+    RunnerReading,
     Snapshot,
     SystemReading,
 )
@@ -16,6 +17,7 @@ __all__ = [
     "Monitor",
     "OllamaModel",
     "OllamaReading",
+    "RunnerReading",
     "Snapshot",
     "SystemReading",
 ]
