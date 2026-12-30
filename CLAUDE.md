@@ -34,9 +34,11 @@ python packaging/build.py              # dist/SuperPet.exe, solo en Windows (ext
 ## Decisiones
 
 - **Python + PySide6** (solo `PySide6-Essentials`): liviano y con acceso directo a NVML.
-- **Caras del gato** (elegidas por el usuario; hay test): normal `o.o`, contenta `UwU`, pensando
-  `o.O` -> `O.o`, sin aliento `ToT´`, molesta `>.<` y crítica `>O<`, acalorada y agobiada `0.0`,
-  dormida `-.-`, contenta crítica `^w^` (propuesta, sin confirmar por el usuario). Sin bigotes; la boca aparte se dibuja solo si está abierta (acalorada).
+- **Caras del gato** (elegidas por el usuario; hay test): normal `o o`, contenta `UwU`, pensando
+  `o O` -> `O o`, sin aliento `ToT´`, molesta `> <` y crítica `>O<`, acalorada `0.0`, agobiada `0 0`,
+  dormida `- -`, contenta crítica `^w^` (propuesta, sin confirmar por el usuario). Sin bigotes en el
+  gato de letras. El punto de la nariz va solo con la boca abierta aparte (acalorada): sin ella
+  parecía una boca, y el usuario pidió sacarlo de los dos gatos.
 - **Mascota:** gato ASCII. Cada mascota es una carpeta con `mascota.toml` y, por estado, un `.txt`
   de cuadros o imágenes (PNG, GIF, WebP, secuencia). Los estados sin imagen siguen en ASCII.
   La original no se modifica: editarla crea una copia en `%APPDATA%\SuperPet\mascotas`. El ASCII
@@ -65,7 +67,7 @@ python packaging/build.py              # dist/SuperPet.exe, solo en Windows (ext
   nada, para que la mascota no salte.
 - **Offline** (`sensors/network.py`): se lo pregunta a Windows; SuperPet no hace ninguna conexión para
   comprobarlo. Es un anuncio de 8 s con cartel, una vez por
-  corte, y después sigue el estado activo (pedido del usuario). Cara `¬.¬` propuesta, sin confirmar por el usuario.
+  corte, y después sigue el estado activo (pedido del usuario). Cara `¬ ¬` propuesta, sin confirmar por el usuario.
 - **Logros** (`projects.py`, sin Qt): los commits se detectan leyendo `.git/logs/HEAD` de los
   proyectos de la carpeta elegida, sin hooks ni escribir nada. Cuentan commits y fusiones; no
   `amend`, `pull` ni `rebase`. "Cerrar un proyecto" es una opción del menú: no se puede deducir.

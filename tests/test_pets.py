@@ -80,19 +80,19 @@ def test_builtin_cat_shows_mouth_only_when_open():
 def test_builtin_cat_faces():
     """Caras elegidas por el usuario."""
     faces = {
-        Mood.NORMAL: {"o.o"},
-        Mood.NORMAL_MUSIC: {"o.o"},
-        Mood.OFFLINE: {"¬.¬"},
+        Mood.NORMAL: {"o o"},
+        Mood.NORMAL_MUSIC: {"o o"},
+        Mood.OFFLINE: {"¬ ¬"},
         Mood.CONTENT: {"UwU"},
         Mood.CONTENT_CRITICAL: {"^w^"},
-        Mood.THINKING: {"o.O", "O.o"},
-        Mood.ASLEEP: {"-.-"},
+        Mood.THINKING: {"o O", "O o"},
+        Mood.ASLEEP: {"- -"},
         Mood.OUT_OF_BREATH: {"ToT´"},
-        Mood.ANNOYED: {">.<"},
+        Mood.ANNOYED: {"> <"},
         Mood.ANNOYED_CRITICAL: {">O<"},
         Mood.HOT: {"0.0"},
         Mood.HOT_CRITICAL: {"0.0"},
-        Mood.OVERWHELMED: {"0.0"},
+        Mood.OVERWHELMED: {"0 0"},
     }
     text = {
         mood: {re.search(r"\( (.{3}[ ´])\)", "".join(frame))[1].strip() for frame in a.frames}

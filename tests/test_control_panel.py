@@ -123,7 +123,7 @@ def test_typing_edits_a_copy_and_updates_the_pet(superpet):
     assert not superpet.library.ref.builtin
     assert superpet.window._player.frame == ("hola",)
     assert "original no se modifica" in superpet.panel.status.text()
-    assert "o.o" in pet_store.read_ascii(pets.BUILTIN_DIR / "gato-ascii", Mood.NORMAL)
+    assert "o o" in pet_store.read_ascii(pets.BUILTIN_DIR / "gato-ascii", Mood.NORMAL)
     superpet.settings.flush()
     assert saved().apariencia.mascota == superpet.library.ref.id
     # La segunda edición usa la misma copia
