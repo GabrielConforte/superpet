@@ -183,7 +183,7 @@ class PetRenderer:
             column
             for frame in animation.frames
             for i, line in enumerate(frame)
-            if last < len(frame) - i <= first
+            if last < len(frame) - i - 0.5 < first  # las filas que son cabeza en su mayor parte
             for column, char in enumerate(line)
             if char not in _BLANK and char not in animation.accents
         ]

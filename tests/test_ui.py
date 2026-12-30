@@ -56,6 +56,8 @@ def test_stroke_needs_back_and_forth():
 def test_only_the_head_can_be_petted(window):
     window.set_pet(pets.load(pets.BUILTIN_DIR / "gato-ascii"))
     head = window._renderer.head(window._pet_area(), Mood.NORMAL)
+    # No se estira hasta la cola, que empieza más abajo.
+    assert head.width() < 10.5 * window._renderer._cell_w
     petted = []
     window.petted.connect(lambda: petted.append(1))
 
