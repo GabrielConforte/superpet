@@ -81,6 +81,7 @@ def test_builtin_cat_faces():
     """Caras elegidas por el usuario."""
     faces = {
         Mood.NORMAL: {"o.o"},
+        Mood.NORMAL_MUSIC: {"o.o"},
         Mood.CONTENT: {"UwU"},
         Mood.CONTENT_CRITICAL: {"^w^"},
         Mood.THINKING: {"o.O", "O.o"},

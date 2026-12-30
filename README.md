@@ -59,6 +59,7 @@ Capacidades*.
 | Pensando | El modelo está generando |
 | Dormida | Ollama apagado o sin modelo cargado |
 | Normal | Todo en orden |
+| Normal (música) | Hay algo sonando: se pone auriculares |
 | Contenta | Al acariciarla |
 | Contenta (crítica) | Hiciste un commit o terminaste un proyecto |
 
@@ -67,6 +68,15 @@ Para ver todas las animaciones sin esperar a que pasen:
 ```powershell
 .venv\Scripts\python -m superpet --demo
 ```
+
+## Música
+
+Cuando suena algo en tu PC, la mascota se pone auriculares. Usa lo mismo que los controles
+multimedia de Windows: sirve con Spotify, el navegador y casi cualquier reproductor. No escucha el
+audio ni mira qué canción es. Un video del navegador también cuenta, porque los navegadores suelen
+presentarlo como música.
+
+Se apaga en *Panel de control > Capacidades > Música*.
 
 ## Festejos
 
@@ -144,4 +154,4 @@ Los errores del `.exe` quedan en `%APPDATA%\SuperPet\superpet.log`.
 ## Licencias de terceros
 
 El `.exe` incluye [Qt y PySide6](https://doc.qt.io/qtforpython-6/licenses.html) (LGPLv3), Python,
-psutil, tomlkit y nvidia-ml-py.
+psutil, tomlkit, nvidia-ml-py y PyWinRT.

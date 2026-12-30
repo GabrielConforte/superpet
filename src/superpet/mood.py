@@ -11,6 +11,7 @@ class Mood(StrEnum):
     """El valor es el nombre del archivo de animación y de la sección en mascota.toml."""
 
     NORMAL = "normal"
+    NORMAL_MUSIC = "normal_musica"
     THINKING = "pensando"
     ASLEEP = "dormida"
     OUT_OF_BREATH = "sin_aliento"
@@ -24,7 +25,8 @@ class Mood(StrEnum):
 
     @property
     def label(self) -> str:
-        return self.value.replace("_critica", " (crítica)").replace("_", " ").capitalize()
+        text = self.value.replace("_critica", " (crítica)").replace("_musica", " (música)")
+        return text.replace("_", " ").capitalize()
 
 
 # Reacciones momentáneas: se muestran encima del estado de fondo.
@@ -46,12 +48,14 @@ class MoodEngine:
 
     MARGIN = 3
     CUT_SECONDS = 15  # cuánto dura "sin aliento"
+    MUSIC_SECONDS = 5  # silencio que se tolera, para no cambiar de estado entre canciones
 
     def __init__(self, thresholds: Umbrales, abilities: Capacidades | None = None):
         self.configure(thresholds, abilities or Capacidades())
         self._active: set[str] = set()
         self._cpu_busy_since: float | None = None
         self._cut_at: float | None = None
+        self._music_at: float | None = None
         self._chatting = False
 
     def chat_started(self) -> None:
@@ -87,6 +91,9 @@ class MoodEngine:
                 return None
             return next((Diagnosis(mood, reason) for over, reason in candidates if over), None)
 
+        generating = s.runner.generating is True
+        music = self._hears_music(s.music.playing, now)
+
         gpu_text, cpu_text = f"GPU a {gpu or 0:.0f} °C", f"CPU a {cpu or 0:.0f} °C"
         context_text = f"Contexto al {context or 0:.0f} %"
         return (
@@ -118,13 +125,19 @@ class MoodEngine:
             )
             # Antes que dormida: mientras carga el modelo, Ollama todavía no lo lista.
             or first(can.reaccion_pensar, Mood.THINKING, (self._chatting, ""))
+            # También antes que dormida: con música no se duerme aunque Ollama esté apagado.
+            or first(
+                can.vigilar_musica and not (can.reaccion_pensar and generating),
+                Mood.NORMAL_MUSIC,
+                (music, "Suena música"),
+            )
             or first(
                 can.reaccion_dormir and s.ollama.error != DISABLED,
                 Mood.ASLEEP,
                 (s.ollama.error is not None, s.ollama.error or ""),
                 (not s.ollama.models, "Sin modelo cargado"),
             )
-            or first(can.reaccion_pensar, Mood.THINKING, (s.runner.generating is True, ""))
+            or first(can.reaccion_pensar, Mood.THINKING, (generating, ""))
             or Diagnosis(Mood.NORMAL)
         )
 
@@ -135,6 +148,13 @@ class MoodEngine:
             return True
         self._active.discard(key)
         return False
+
+    def _hears_music(self, playing: bool | None, now: float) -> bool:
+        if playing:
+            self._music_at = now
+        elif playing is None:
+            self._music_at = None
+        return self._music_at is not None and now - self._music_at < self.MUSIC_SECONDS
 
     def _sustained_cpu(self, pct: float, now: float) -> bool:
         if not self._over("cpu_load", pct, self._t.carga_alta):

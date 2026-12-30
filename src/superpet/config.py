@@ -75,6 +75,7 @@ class Capacidades:
     vigilar_gpu: bool = True
     vigilar_cpu_temp: bool = True
     vigilar_ollama: bool = True
+    vigilar_musica: bool = True
     reaccion_calor: bool = True
     reaccion_sobrecarga: bool = True
     reaccion_contexto: bool = True

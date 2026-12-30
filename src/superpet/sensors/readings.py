@@ -70,9 +70,16 @@ class RunnerReading:
 
 
 @dataclass(frozen=True)
+class MusicReading:
+    playing: bool | None = None
+    error: str | None = None
+
+
+@dataclass(frozen=True)
 class Snapshot:
     gpu: GpuReading
     system: SystemReading
     cpu_temp: CpuTempReading
     ollama: OllamaReading
     runner: RunnerReading = RunnerReading()
+    music: MusicReading = MusicReading(error=DISABLED)

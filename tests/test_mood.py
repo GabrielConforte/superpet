@@ -6,6 +6,7 @@ from superpet.sensors import (
     DISABLED,
     CpuTempReading,
     GpuReading,
+    MusicReading,
     OllamaModel,
     OllamaReading,
     RunnerReading,
@@ -16,13 +17,24 @@ from superpet.sensors import (
 LOADED = OllamaReading((OllamaModel("m"),))
 
 
-def snap(gpu=50, cpu_temp=50, vram=50, cpu=10, ram=50, ollama=LOADED, generating=False, context=10):
+def snap(
+    gpu=50,
+    cpu_temp=50,
+    vram=50,
+    cpu=10,
+    ram=50,
+    ollama=LOADED,
+    generating=False,
+    context=10,
+    playing=None,
+):
     return Snapshot(
         GpuReading("RTX", gpu, 0, vram, 100),
         SystemReading(cpu, ram, ram, 100),
         CpuTempReading(cpu_temp),
         ollama,
         RunnerReading(generating, context, 100),
+        MusicReading(playing),
     )
 
 
@@ -46,7 +58,12 @@ def engine():
         ({"gpu": 80}, Mood.HOT, "GPU a 80 °C"),
         ({"cpu_temp": 85}, Mood.HOT, "CPU a 85 °C"),
         ({"gpu": 87}, Mood.HOT_CRITICAL, "GPU a 87 °C"),
+        ({"playing": True}, Mood.NORMAL_MUSIC, "Suena música"),
+        ({"playing": False}, Mood.NORMAL, ""),
         # Prioridades
+        ({"playing": True, "ollama": OllamaReading()}, Mood.NORMAL_MUSIC, "Suena música"),
+        ({"playing": True, "generating": True}, Mood.THINKING, ""),
+        ({"playing": True, "gpu": 80}, Mood.HOT, "GPU a 80 °C"),
         ({"gpu": 80, "cpu_temp": 95}, Mood.HOT_CRITICAL, "CPU a 95 °C"),
         ({"gpu": 80, "ram": 99, "context": 99, "generating": True}, Mood.HOT, "GPU a 80 °C"),
         ({"ram": 99, "context": 99}, Mood.OVERWHELMED, "RAM al 99 %"),
@@ -111,3 +128,27 @@ def test_cut_answer_lasts_a_while(engine):
     assert engine.update(snap(), 21).mood is Mood.THINKING
     engine.chat_finished(False, now=22)
     assert engine.update(snap(), 22).mood is Mood.NORMAL
+
+
+def test_music_survives_the_gap_between_songs():
+    engine = MoodEngine(Umbrales())
+    seen = [
+        engine.update(snap(playing=playing), now).mood
+        for now, playing in ((0, True), (4, False), (6, True), (10, False), (11, False))
+    ]
+    assert seen == [Mood.NORMAL_MUSIC] * 4 + [Mood.NORMAL]
+
+
+def test_music_off_is_immediate():
+    engine = MoodEngine(Umbrales())
+    engine.update(snap(playing=True), 0)
+    assert engine.update(snap(playing=None), 1).mood is Mood.NORMAL
+    engine.configure(Umbrales(), Capacidades(vigilar_musica=False))
+    assert engine.update(snap(playing=True), 2).mood is Mood.NORMAL
+    engine.configure(Umbrales(), Capacidades(reaccion_pensar=False))
+    assert engine.update(snap(playing=True, generating=True), 3).mood is Mood.NORMAL_MUSIC
+
+
+def test_labels():
+    assert Mood.NORMAL_MUSIC.label == "Normal (música)"
+    assert Mood.HOT_CRITICAL.label == "Acalorada (crítica)"

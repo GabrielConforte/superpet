@@ -13,6 +13,9 @@ dependencies = [
     "psutil>=5.9",
     "PySide6-Essentials>=6.7",
     "tomlkit>=0.12",
+    # Para saber si suena música. Las 3.x no se probaron.
+    "winrt-Windows.Media>=4!10; sys_platform == 'win32'",
+    "winrt-Windows.Media.Control>=4!10; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]

@@ -5,11 +5,13 @@ from concurrent.futures import ThreadPoolExecutor
 from ..config import Config
 from .cpu_temp import read_cpu_temp
 from .gpu import GpuSensor
+from .music import MusicSensor
 from .ollama import read_ollama
 from .readings import (
     DISABLED,
     CpuTempReading,
     GpuReading,
+    MusicReading,
     OllamaReading,
     RunnerReading,
     Snapshot,
@@ -23,8 +25,9 @@ class Monitor:
         self._config = config
         self._gpu = GpuSensor(config.gpu.indice)
         self._runner = RunnerSensor()
+        self._music = MusicSensor()
         # En paralelo: un servicio apagado puede tardar hasta el timeout en fallar.
-        self._pool = ThreadPoolExecutor(max_workers=5, thread_name_prefix="sensor")
+        self._pool = ThreadPoolExecutor(max_workers=6, thread_name_prefix="sensor")
 
     def configure(self, config: Config) -> None:
         """Vale desde la próxima lectura. Se puede llamar desde otro hilo."""
@@ -48,8 +51,14 @@ class Monitor:
             enabled.vigilar_ollama, OllamaReading(error=DISABLED), read_ollama, config.ollama.url
         )
         runner = submit(enabled.vigilar_ollama, RunnerReading(), self._runner.read)
+        music = submit(enabled.vigilar_musica, MusicReading(error=DISABLED), self._music.read)
         return Snapshot(
-            gpu.result(), system.result(), cpu_temp.result(), ollama.result(), runner.result()
+            gpu.result(),
+            system.result(),
+            cpu_temp.result(),
+            ollama.result(),
+            runner.result(),
+            music.result(),
         )
 
     def close(self) -> None:

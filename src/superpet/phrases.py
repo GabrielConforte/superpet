@@ -12,7 +12,7 @@ from .projects import Commit
 from .sensors import Snapshot
 
 # El modelo solo opina en estados tranquilos: con calor o sin contexto, sería sumarle trabajo.
-CALM = (Mood.NORMAL, Mood.OUT_OF_BREATH)
+CALM = (Mood.NORMAL, Mood.NORMAL_MUSIC, Mood.OUT_OF_BREATH)
 MAX_LENGTH = 100
 TOPIC_LENGTH = 36
 
@@ -67,15 +67,15 @@ def _options(
             if s.runner.generating:
                 return (f"Prrr... Shh, que {model} está escribiendo.",)
             return (f"Prrr... {model} está libre, preguntame algo.",)
-        case Mood.NORMAL if previous is Mood.THINKING:
+        case Mood.NORMAL | Mood.NORMAL_MUSIC if previous is Mood.THINKING:
             if about:
                 return (f"Listo lo de «{about}».", f"Ahí tenés: «{about}».")
             return ("Listo, terminó de responder.",)
-        case Mood.NORMAL if previous in _HOT:
+        case Mood.NORMAL | Mood.NORMAL_MUSIC if previous in _HOT:
             return ("Uf, ya refrescó. Mucho mejor.",)
-        case Mood.NORMAL if previous is Mood.OVERWHELMED:
+        case Mood.NORMAL | Mood.NORMAL_MUSIC if previous is Mood.OVERWHELMED:
             return ("Ya hay menos trabajo. Respiro.",)
-        case Mood.NORMAL if previous in _ANNOYED:
+        case Mood.NORMAL | Mood.NORMAL_MUSIC if previous in _ANNOYED:
             return ("Tengo lugar de nuevo en la memoria.",)
     if not reason:
         return ()

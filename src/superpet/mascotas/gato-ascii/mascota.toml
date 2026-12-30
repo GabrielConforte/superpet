@@ -13,6 +13,13 @@ neon = "#ff3df0"
 ms = 600
 frase = "Todo tranquilo por acá."
 
+[estados.normal_musica]
+color = "#4df3ff"
+neon = "#ff3df0"
+ms = 450
+frase = "¡Temazo! Subile."
+acentos = { "♪" = "#fcee0a", "♫" = "#7dffcb", d = "#fcee0a", b = "#fcee0a" }
+
 [estados.pensando]
 color = "#5cf6ff"
 neon = "#6fa5ff"

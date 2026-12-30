@@ -377,6 +377,7 @@ _ABILITIES = (
             ("vigilar_gpu", "GPU: temperatura, uso y VRAM"),
             ("vigilar_cpu_temp", "Temperatura de la CPU (con LibreHardwareMonitor)"),
             ("vigilar_ollama", "Ollama: modelos, actividad y contexto"),
+            ("vigilar_musica", "Música: se pone auriculares cuando suena algo"),
         ),
     ),
     (

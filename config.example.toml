@@ -39,6 +39,7 @@ posicion = ""              # "x,y"; se guarda sola al mover la mascota
 vigilar_gpu = true
 vigilar_cpu_temp = true
 vigilar_ollama = true
+vigilar_musica = true      # si hay algo sonando; no escucha el audio ni mira qué es
 reaccion_calor = true
 reaccion_sobrecarga = true
 reaccion_contexto = true

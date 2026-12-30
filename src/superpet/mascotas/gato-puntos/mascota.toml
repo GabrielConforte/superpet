@@ -16,6 +16,14 @@ ms = 600
 frase = "Todo tranquilo por acá."
 al_azar = 2
 
+[estados.normal_musica]
+color = "#4df3ff"
+neon = "#ff3df0"
+ms = 450
+frase = "¡Temazo! Subile."
+al_azar = 2
+acentos = { "♪" = "#fcee0a", "♫" = "#7dffcb" }
+
 [estados.pensando]
 color = "#5cf6ff"
 neon = "#3d7bff"

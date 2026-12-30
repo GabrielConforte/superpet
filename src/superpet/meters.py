@@ -49,7 +49,15 @@ def build(s: Snapshot, u: Umbrales) -> list[Meter]:
         _pct("CPU uso", system.cpu_pct, u.carga_alta),
         _memory("RAM", system.ram_pct, system.ram_used, system.ram_total, u.carga_alta),
     ]
-    return meters + _ollama(s, u)
+    return meters + _ollama(s, u) + _music(s)
+
+
+def _music(s: Snapshot) -> list[Meter]:
+    if s.music.error == DISABLED:
+        return []
+    if s.music.playing is None:
+        return [_missing("Música", s.music.error)]
+    return [Meter("Música", "sonando" if s.music.playing else "en silencio")]
 
 
 def _ollama(s: Snapshot, u: Umbrales) -> list[Meter]:

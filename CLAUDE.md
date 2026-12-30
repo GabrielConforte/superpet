@@ -54,8 +54,12 @@ python packaging/build.py              # dist/SuperPet.exe, solo en Windows (ext
   `config.toml` con `tomlkit`, para conservar los comentarios, y solo lo que difiere de fábrica.
 - **Estados, de mayor a menor prioridad:** acalorada (temperatura de GPU o CPU), agobiada (RAM,
   VRAM o CPU sostenida 10 s), molesta (contexto: 80 % / 95 %), sin aliento (respuesta cortada por
-  límite de salida), pensando, dormida, normal. "Contenta" es la reacción
+  límite de salida), pensando, normal con
+  música, dormida, normal. "Contenta" es la reacción
   momentánea a una caricia, y "contenta (crítica)" el festejo de un logro (7 s, encima de todo).
+- **Música** (`sensors/music.py`): se lee de los controles multimedia de Windows (paquetes `winrt-*`,
+  solo en Windows), no del audio; nunca se lee el título. Se ignora lo declarado como video. La
+  música le gana a "dormida": si no, casi no se vería, porque sin modelo cargado siempre duerme.
 - **Logros** (`projects.py`, sin Qt): los commits se detectan leyendo `.git/logs/HEAD` de los
   proyectos de la carpeta elegida, sin hooks ni escribir nada. Cuentan commits y fusiones; no
   `amend`, `pull` ni `rebase`. "Cerrar un proyecto" es una opción del menú: no se puede deducir.
