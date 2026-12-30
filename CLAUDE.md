@@ -45,7 +45,8 @@ python packaging/build.py              # dist/SuperPet.exe, solo en Windows (ext
   usuario: conserva su silueta y las caras elegidas. En `normal` tiene los dos ojos abiertos con
   pupila vertical, pestañea, flota y guiña al azar (`al_azar`), sin adornos ni circuitos (pedido
   del usuario). Estilo cyberpunk:
-  `neon` en `mascota.toml` da degradado, resplandor y un "glitch" al final de cada vuelta. Los
+  `neon` en `mascota.toml` da degradado, resplandor y un "glitch" al final de cada vuelta, más fuerte
+  en los críticos (`cortes`). Los
   puntos los pinta `ui/animation.py`, no la fuente, que en Windows puede no traer Braille.
 - **Panel de control:** los cambios se aplican y se guardan solos, sin botón Guardar. Escribe
   `config.toml` con `tomlkit`, para conservar los comentarios, y solo lo que difiere de fábrica.

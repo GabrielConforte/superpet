@@ -2,6 +2,7 @@
 # Los caracteres Braille son 8 puntos cada uno: sirven para dibujar con más detalle.
 #   color:   color del dibujo
 #   neon:    segundo color, con degradado y resplandor; sin esta línea, no hay efecto
+#   cortes:  cortes de señal por vuelta, con neón (1 si no se indica); con 2 o más son más fuertes
 #   al_azar: cuántos cuadros del final salen solo cada tanto, de a uno (como un guiño)
 #   ms:      duración de cada cuadro, en milisegundos
 #   frase:   lo que dice al entrar en ese estado
@@ -45,6 +46,7 @@ acentos = { "#" = "#ff5a4f", "!" = "#ff5a4f", "=" = "#d0d0d0", "3" = "#d0d0d0" }
 [estados.molesta_critica]
 color = "#ffab2e"
 neon = "#ff2b6b"
+cortes = 4
 ms = 160
 frase = "¡No me entra nada más! Ya me olvido de cosas."
 acentos = { "#" = "#ff3b30", "!" = "#ff3b30", "?" = "#ff3b30", a = "#d0d0d0", x = "#d0d0d0", k = "#d0d0d0", m = "#d0d0d0" }
@@ -59,6 +61,7 @@ acentos = { ";" = "#4db8ff" }
 [estados.acalorada_critica]
 color = "#ff4a3d"
 neon = "#ff00a8"
+cortes = 4
 ms = 240
 frase = "¡Me estoy cocinando!"
 acentos = { ";" = "#4db8ff", "~" = "#c8c8c8" }
@@ -80,6 +83,7 @@ acentos = { "<" = "#ff5c8a", "3" = "#ff5c8a" }
 [estados.contenta_critica]
 color = "#7dffcb"
 neon = "#00b7ff"
+cortes = 4
 ms = 160
 frase = "¡Lo logramos!"
 acentos = { "*" = "#fcee0a", "+" = "#ff2bd6", o = "#00f0ff" }

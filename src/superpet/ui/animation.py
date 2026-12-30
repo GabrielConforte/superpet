@@ -28,6 +28,7 @@ OUTLINE = QColor(20, 20, 28)
 # Columna y fila de cada punto, según el orden de sus bits en Unicode.
 _BRAILLE = ((0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (0, 3), (1, 3))
 GLITCH_MS = 90
+_BLANK = " \u2800"  # espacio común y Braille
 RANDOM_CHANCE = 0.4  # de que, al completar una vuelta, salga un cuadro al azar
 GHOSTS = ("#00f0ff", "#ff2bd6")
 MAX_IMAGE_FRAMES = 300
@@ -86,17 +87,42 @@ def load_images(files: Sequence[Path], ms: int) -> Clip:
 class Glitched(tuple):
     """Un cuadro con la señal cortada: se dibuja con los colores corridos."""
 
+    spread = 1.0  # cuánto se separan los colores
 
-def glitch(frame: Frame, columns: int) -> Glitched:
-    """Corre de costado dos franjas del dibujo, una para cada lado."""
-    lines = list(frame)
-    drawn = [i for i, line in enumerate(lines) if line.strip(" \u2800")]
-    if drawn:
-        up, down = drawn[len(drawn) // 4], drawn[len(drawn) * 2 // 3]
-        if len(lines[up]) < columns:
-            lines[up] = " " + lines[up]
-        lines[down] = lines[down][1:]
-    return Glitched(lines)
+
+def glitch(frame: Frame, columns: int, bursts: int = 1) -> list[Glitched]:
+    """Los cortes de señal de una vuelta: franjas del dibujo corridas de costado.
+
+    Con más de uno, además de seguidos son más fuertes: más franjas y más corridas.
+    """
+    drawn = [i for i, line in enumerate(frame) if line.strip(_BLANK)]
+    result = []
+    for burst in range(bursts):
+        lines = list(frame)
+        if bursts == 1:
+            moves = {len(drawn) // 4: 1, len(drawn) * 2 // 3: -1}
+        else:
+            # Una franja de cada dos, con lado y distancia distintos en cada corte.
+            moves = {
+                i: (3 if (i + burst) % 3 else 2) * (1 if (i // 2 + burst) % 2 else -1)
+                for i in range(burst % 2, len(drawn), 2)
+            }
+        for position, move in moves.items():
+            if position < len(drawn):
+                row = drawn[position]
+                lines[row] = _shift(lines[row], move, columns)
+        broken = Glitched(lines)
+        broken.spread = 1.0 if bursts == 1 else 2.5
+        result.append(broken)
+    return result
+
+
+def _shift(line: str, move: int, columns: int) -> str:
+    """Corre la línea hasta donde haya lugar, sin perder nada del dibujo."""
+    line = line.rstrip(_BLANK)
+    if move > 0:
+        return " " * min(move, columns - len(line)) + line
+    return line[min(-move, len(line) - len(line.lstrip(_BLANK))) :]
 
 
 class PetRenderer:
@@ -141,7 +167,8 @@ class PetRenderer:
         fixed = max(1, len(frames) - animation.random_frames)
         steps = [Step(frame, animation.ms) for frame in frames[:fixed]]
         if animation.neon:
-            steps.append(Step(glitch(frames[fixed - 1], self._pet.columns), GLITCH_MS))
+            broken = glitch(frames[fixed - 1], self._pet.columns, animation.glitches)
+            steps += [Step(frame, GLITCH_MS) for frame in broken]
         steps += [Step(frame, animation.ms, random=True) for frame in frames[fixed:]]
         return tuple(steps)
 
@@ -157,7 +184,7 @@ class PetRenderer:
             painter.drawPixmap(target, frame, QRectF(frame.rect()))
         else:
             scale = painter.device().devicePixelRatioF()
-            pad = 2 * self._outline_width  # el resplandor se sale un poco del dibujo
+            pad = 4 * self._outline_width  # lo que se salen el resplandor y los colores corridos
             corner = box.topLeft() - QPointF(pad, pad)
             # En un píxel entero de la pantalla, para que no se vea borroso.
             corner = QPointF(round(corner.x() * scale) / scale, round(corner.y() * scale) / scale)
@@ -189,7 +216,7 @@ class PetRenderer:
         dots: dict[str, list[QPointF]] = {}
         for row, line in enumerate(frame):
             for column, char in enumerate(line):
-                if char in " \u2800":  # espacio común o Braille
+                if char in _BLANK:  # espacio común o Braille
                     continue
                 # Letra por letra: así la grilla no depende de la fuente instalada.
                 corner = QPointF(box.left() + column * self._cell_w, top + row * self._cell_h)
@@ -209,7 +236,7 @@ class PetRenderer:
             self._paint_glow(painter, dots.get(animation.color, []), body, diameter)
         if isinstance(frame, Glitched):
             for side, color in ((-1, GHOSTS[0]), (1, GHOSTS[1])):
-                shift = QPointF(side * self._outline_width, 0)
+                shift = QPointF(side * frame.spread * self._outline_width, 0)
                 ghost = [point + shift for points in dots.values() for point in points]
                 self._paint_dots(painter, ghost, QColor(color), diameter + self._outline_width)
         # Contorno oscuro debajo de todo, para que se lea sobre cualquier fondo.

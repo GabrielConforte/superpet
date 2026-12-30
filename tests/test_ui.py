@@ -175,10 +175,20 @@ def test_neon_adds_a_brief_glitch_that_fits(app):
     renderer = PetRenderer(pet, 16)
     for mood in Mood:
         clip = renderer.clip(mood)
-        last = next(step for step in clip if isinstance(step.frame, Glitched))
-        assert [s.frame for s in clip if s is not last] == list(pet.animations[mood].frames)
-        assert last.ms == GLITCH_MS and last.frame != clip[clip.index(last) - 1].frame
-        assert max(map(len, last.frame)) <= pet.columns
+        broken = [step for step in clip if isinstance(step.frame, Glitched)]
+        whole = [step.frame for step in clip if step not in broken]
+        assert whole == list(pet.animations[mood].frames)
+        critical = mood.endswith("_critica")
+        assert len(broken) == (4 if critical else 1)
+        original = clip[clip.index(broken[0]) - 1].frame
+        for step in broken:
+            moved = sum(a.rstrip() != b.rstrip() for a, b in zip(step.frame, original, strict=True))
+            assert moved >= (4 if critical else 2), mood
+            assert step.ms == GLITCH_MS and max(map(len, step.frame)) <= pet.columns
+            # Solo se corre: no se pierde ningún trazo.
+            for a, b in zip(step.frame, original, strict=True):
+                assert a.strip(" \u2800") == b.strip(" \u2800")
+        assert (broken[0].frame.spread > 1) == critical
     plain = PetRenderer(pets.load(pets.BUILTIN_DIR / "gato-ascii"), 16)
     assert not any(isinstance(step.frame, Glitched) for step in plain.clip(Mood.NORMAL))
 
