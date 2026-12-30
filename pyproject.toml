@@ -11,6 +11,7 @@ requires-python = ">=3.11"
 dependencies = [
     "nvidia-ml-py>=12.535",
     "psutil>=5.9",
+    "PySide6-Essentials>=6.7",
 ]
 
 [project.optional-dependencies]

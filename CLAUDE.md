@@ -6,6 +6,7 @@ Mascota de escritorio (Windows 11) que refleja el estado de Ollama y de la PC. O
 
 ```
 python -m pip install -e ".[dev]"      # instalar (en Windows: .venv\Scripts\python)
+python -m superpet --demo              # mascota recorriendo sus estados, sin sensores
 python -m superpet --datos             # sensores en consola; --una-vez para una sola lectura
 python -m pytest                       # tests
 python -m ruff check .                 # lint
@@ -20,7 +21,7 @@ python -m ruff check .                 # lint
 ## Etapas
 
 1. **Base y sensores** (hecha): configuración y datos en consola.
-2. Mascota ASCII flotante: todas las animaciones y `--demo` (simulador).
+2. **Mascota ASCII flotante** (hecha): todas las animaciones y `--demo`.
 3. Conexión real: estados con datos en vivo y medidores.
 4. Panel de control: Apariencia, Animaciones, Capacidades, Umbrales; carga de imágenes.
 5. Tokens y chat: chat con el modelo y proxy opcional.
@@ -28,7 +29,7 @@ python -m ruff check .                 # lint
 
 ## Decisiones
 
-- **Python + PySide6** (PySide6 entra en la etapa 2): liviano y con acceso directo a NVML.
+- **Python + PySide6** (solo `PySide6-Essentials`): liviano y con acceso directo a NVML.
 - **Mascota:** gato ASCII. Cada mascota es una carpeta con `mascota.toml` y, por estado, un `.txt`
   de cuadros o imágenes (PNG, GIF, WebP, secuencia). Los estados sin imagen siguen en ASCII.
   La original no se modifica: editarla crea una copia.
@@ -42,6 +43,10 @@ python -m ruff check .                 # lint
 
 ## Convenciones
 
+- Los valores de `Mood` (`mood.py`) son también el nombre del `.txt` y de la sección en
+  `mascota.toml`. Estado nuevo: agregarlo ahí y en `mascotas/gato-ascii/` (hay test).
+- Cuadros ASCII separados por una línea `---` y alineados abajo; las líneas vacías cuentan.
+- `ui/` es lo único que importa Qt; el resto se puede usar y probar sin interfaz.
 - Código en inglés; textos al usuario, comentarios, documentación y claves de configuración en
   español (rioplatense).
 - Un dato que no se puede leer es `None` y se muestra "no disponible". Nunca inventar un valor.

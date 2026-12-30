@@ -3,8 +3,8 @@
 Mascota virtual de escritorio que refleja el estado de tu IA local (Ollama) y de tu PC.
 Funciona sin internet una vez instalada.
 
-**Estado:** etapa 1 de 6. Por ahora lee los sensores y los muestra en la consola; la mascota
-llega en la etapa 2.
+**Estado:** etapa 2 de 6. La mascota ya flota en el escritorio en modo demo, y los sensores se ven
+en la consola. En la etapa 3 se conectan entre sí.
 
 ## Requisitos
 
@@ -26,6 +26,18 @@ py -m venv .venv
 ```
 
 ## Uso
+
+La mascota, recorriendo todos sus estados (todavía no refleja datos reales):
+
+```powershell
+.venv\Scripts\python -m superpet --demo
+```
+
+- **Arrastrala** para moverla y **hacele clic** para que hable.
+- **Acariciala** pasando el mouse de un lado a otro sobre ella, sin apretar.
+- **Clic derecho** para elegir un estado o salir.
+
+Los sensores, en la consola:
 
 ```powershell
 .venv\Scripts\python -m superpet --datos

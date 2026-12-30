@@ -5,7 +5,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import config, console
+from . import config, console, pets
 from .sensors import Monitor
 
 
@@ -18,12 +18,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="superpet", description="Mascota virtual para tu IA local"
     )
-    parser.add_argument("--datos", action="store_true", help="muestra los sensores en la consola")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--demo", action="store_true", help="abre la mascota y recorre sus estados")
+    mode.add_argument("--datos", action="store_true", help="muestra los sensores en la consola")
     parser.add_argument("--una-vez", action="store_true", help="con --datos: una lectura y termina")
     parser.add_argument("--config", type=Path, metavar="ARCHIVO", help="ruta de config.toml")
     args = parser.parse_args(argv)
     if args.una_vez and not args.datos:
         parser.error("--una-vez se usa junto con --datos")
+    if args.demo:
+        return run_demo()
     if not args.datos:
         parser.print_help()
         return 0
@@ -38,6 +42,17 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         pass
     return 0
+
+
+def run_demo() -> int:
+    # Import tardío: --datos no necesita cargar Qt.
+    from .ui import app
+
+    try:
+        return app.run_demo()
+    except pets.PetError as e:
+        print(f"Error en la mascota: {e}", file=sys.stderr)
+        return 2
 
 
 def show_readings(cfg: config.Config, once: bool) -> None:
