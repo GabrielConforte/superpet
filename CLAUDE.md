@@ -11,12 +11,15 @@ python -m superpet --demo              # mascota recorriendo sus estados, sin se
 python -m superpet --datos             # sensores en consola; --una-vez para una sola lectura
 python -m pytest                       # tests
 python -m ruff check .                 # lint
+python packaging/build.py              # dist/SuperPet.exe, solo en Windows (extra ".[build]")
 ```
 
 ## Forma de trabajo
 
 - Avanzar por etapas; cada una se puede probar. Esperar el OK del usuario antes de la siguiente.
 - Ante algo ambiguo, preguntar en vez de asumir.
+- GitHub Actions (`.github/workflows/windows.yml`) corre los tests en Windows en cada push, arma el
+  `.exe`, lo abre (`packaging/smoke_test.ps1`) y guarda una captura. Mirarla después de cada cambio.
 - GPU, Ollama y la ventana en Windows solo las puede probar el usuario en su PC.
 
 ## Etapas
@@ -26,7 +29,7 @@ python -m ruff check .                 # lint
 3. **Conexión real** (hecha): estados con datos en vivo y medidores.
 4. **Panel de control** (hecha): Apariencia, Animaciones, Capacidades, Umbrales; imágenes.
 5. **Tokens y chat** (hecha): chat con el modelo y "sin aliento".
-6. Cierre: `.exe`, bandeja del sistema, inicio opcional con Windows, recordar la posición.
+6. **Cierre** (hecha): `.exe`, bandeja, inicio opcional con Windows, posición recordada.
 
 ## Decisiones
 
@@ -52,6 +55,10 @@ python -m ruff check .                 # lint
   no se guarda en disco. El texto del modelo se muestra siempre plano: interpretarlo permitiría
   que cargue archivos o direcciones. "Sin aliento" dura 15 s y solo lo dispara este chat, porque
   Ollama informa el corte (`done_reason: length`) solo a quien hizo el pedido.
+- **`.exe`:** PyInstaller, un solo archivo, sin firmar. No tiene consola: los errores van a
+  `%APPDATA%\SuperPet\superpet.log` y los de arranque se muestran en una ventana.
+- **Una sola mascota a la vez** (`ui/single.py`), salvo `--demo`: abrir otra muestra la que ya está.
+- **Inicio con Windows:** clave `Run` del registro del usuario (`autostart.py`), no `config.toml`.
 - **VRAM:** umbral propio (95 %), porque Ollama la llena a propósito.
 - **Temperatura de CPU:** vía el servidor web de LibreHardwareMonitor, opcional, porque leerla en
   Windows requiere un driver con permisos de administrador.

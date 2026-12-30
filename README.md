@@ -3,12 +3,9 @@
 Mascota virtual de escritorio que refleja el estado de tu IA local (Ollama) y de tu PC.
 Funciona sin internet una vez instalada.
 
-**Estado:** etapa 5 de 6. La mascota flota en el escritorio, reacciona a los datos reales, se puede
-personalizar y tiene chat. Falta el ejecutable.
-
 ## Requisitos
 
-- Windows 11 y [Python](https://www.python.org/downloads/) 3.11 o superior
+- Windows 11
 - Placa NVIDIA con su driver
 - [Ollama](https://ollama.com)
 - Opcional: [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor),
@@ -18,7 +15,21 @@ personalizar y tiene chat. Falta el ejecutable.
 
 Si falta alguno, SuperPet funciona igual y muestra ese dato como "no disponible".
 
-## Instalación (PowerShell, en la carpeta del proyecto)
+## Descargar
+
+1. Entrá con tu cuenta de GitHub a
+   [Actions](https://github.com/GabrielConforte/superpet/actions/workflows/windows.yml) y abrí la
+   corrida más reciente que tenga tilde verde.
+2. Abajo de todo, en *Artifacts*, descargá **SuperPet** y descomprimilo.
+3. Abrí `SuperPet.exe`.
+
+El archivo no está firmado, así que Windows puede mostrar "Windows protegió su PC": *Más
+información > Ejecutar de todas formas*. Las descargas vencen a los 90 días.
+
+## Instalar desde el código
+
+Hace falta [Python](https://www.python.org/downloads/) 3.11 o superior. En PowerShell, en la carpeta
+del proyecto:
 
 ```powershell
 py -m venv .venv
@@ -34,6 +45,10 @@ py -m venv .venv
 - **Arrastrala** para moverla y **hacele clic** para abrir o cerrar los medidores.
 - **Acariciala** pasando el mouse de un lado a otro sobre ella, sin apretar.
 - **Clic derecho** para el menú, con el panel de control.
+- **Ícono en la bandeja**, junto al reloj: clic para ocultarla o mostrarla.
+
+Recuerda dónde la dejaste. Para que se abra sola con Windows, activalo en *Panel de control >
+Capacidades*.
 
 | Estado | Cuándo |
 |---|---|
@@ -77,7 +92,7 @@ ponela ahí y elegila en Apariencia.
 
 ## Consola
 
-Los sensores, en texto:
+Los sensores, en texto (solo instalando desde el código):
 
 ```powershell
 .venv\Scripts\python -m superpet --datos
@@ -87,3 +102,12 @@ Se actualiza cada 2 segundos; se sale con Ctrl+C. Con `--una-vez` hace una sola 
 
 Las direcciones de Ollama y LibreHardwareMonitor se cambian a mano: copiá `config.example.toml` a
 `%APPDATA%\SuperPet\config.toml`.
+
+## Si algo falla
+
+Los errores del `.exe` quedan en `%APPDATA%\SuperPet\superpet.log`.
+
+## Licencias de terceros
+
+El `.exe` incluye [Qt y PySide6](https://doc.qt.io/qtforpython-6/licenses.html) (LGPLv3), Python,
+psutil, tomlkit y nvidia-ml-py.
