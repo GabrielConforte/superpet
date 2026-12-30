@@ -3,8 +3,8 @@
 Mascota virtual de escritorio que refleja el estado de tu IA local (Ollama) y de tu PC.
 Funciona sin internet una vez instalada.
 
-**Estado:** etapa 3 de 6. La mascota flota en el escritorio y reacciona a los datos reales. Falta el
-panel de control, el chat y el ejecutable.
+**Estado:** etapa 4 de 6. La mascota flota en el escritorio, reacciona a los datos reales y se puede
+personalizar. Faltan el chat y el ejecutable.
 
 ## Requisitos
 
@@ -33,7 +33,7 @@ py -m venv .venv
 
 - **Arrastrala** para moverla y **hacele clic** para abrir o cerrar los medidores.
 - **Acariciala** pasando el mouse de un lado a otro sobre ella, sin apretar.
-- **Clic derecho** para el menú.
+- **Clic derecho** para el menú, con el panel de control.
 
 | Estado | Cuándo |
 |---|---|
@@ -51,7 +51,24 @@ Para ver todas las animaciones sin esperar a que pasen:
 .venv\Scripts\python -m superpet --demo
 ```
 
-Los sensores, en la consola:
+## Personalizarla
+
+*Clic derecho > Panel de control*. Los cambios se ven y se guardan solos.
+
+- **Apariencia:** mascota, tamaño, opacidad y velocidad.
+- **Animaciones:** por cada estado, la frase, el color y los cuadros. *Usar imágenes...* acepta un
+  GIF o WebP animado, o varios PNG a la vez, que se muestran por orden de nombre. Conviene que
+  tengan fondo transparente.
+- **Capacidades:** qué vigila y a qué reacciona.
+- **Umbrales:** desde qué valores reacciona.
+
+La mascota original no se modifica: al editarla se crea una copia en
+`%APPDATA%\SuperPet\mascotas`. Para compartir una, pasá su carpeta; para usar la de otra persona,
+ponela ahí y elegila en Apariencia.
+
+## Consola
+
+Los sensores, en texto:
 
 ```powershell
 .venv\Scripts\python -m superpet --datos
@@ -59,5 +76,5 @@ Los sensores, en la consola:
 
 Se actualiza cada 2 segundos; se sale con Ctrl+C. Con `--una-vez` hace una sola lectura.
 
-Para cambiar umbrales o direcciones, copiá `config.example.toml` a
+Las direcciones de Ollama y LibreHardwareMonitor se cambian a mano: copiá `config.example.toml` a
 `%APPDATA%\SuperPet\config.toml`.

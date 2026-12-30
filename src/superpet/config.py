@@ -1,4 +1,7 @@
-"""Carga y validación de config.toml. Las claves están en español porque las edita el usuario."""
+"""Carga, validación y guardado de config.toml.
+
+Las claves están en español porque las edita el usuario.
+"""
 
 import math
 import os
@@ -6,6 +9,16 @@ import tomllib
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 from urllib.parse import urlsplit
+
+import tomlkit
+import tomlkit.exceptions
+
+_TYPE_NAMES = {
+    float: "un número",
+    int: "un número entero",
+    str: "un texto",
+    bool: "true o false",
+}
 
 
 class ConfigError(Exception):
@@ -46,12 +59,37 @@ class Umbrales:
 
 
 @dataclass(frozen=True)
+class Apariencia:
+    mascota: str = "gato-ascii"  # nombre de la carpeta
+    tamano: int = 20  # alto de la letra, en píxeles; las imágenes acompañan
+    opacidad: float = 1.0
+    velocidad: float = 1.0
+
+
+@dataclass(frozen=True)
+class Capacidades:
+    vigilar_gpu: bool = True
+    vigilar_cpu_temp: bool = True
+    vigilar_ollama: bool = True
+    reaccion_calor: bool = True
+    reaccion_sobrecarga: bool = True
+    reaccion_contexto: bool = True
+    reaccion_pensar: bool = True
+    reaccion_dormir: bool = True
+    caricias: bool = True
+    globos: bool = True
+    siempre_visible: bool = True
+
+
+@dataclass(frozen=True)
 class Config:
     general: General = field(default_factory=General)
     gpu: Gpu = field(default_factory=Gpu)
     ollama: Ollama = field(default_factory=Ollama)
     libre_hardware_monitor: LibreHardwareMonitor = field(default_factory=LibreHardwareMonitor)
     umbrales: Umbrales = field(default_factory=Umbrales)
+    apariencia: Apariencia = field(default_factory=Apariencia)
+    capacidades: Capacidades = field(default_factory=Capacidades)
 
 
 def default_path() -> Path:
@@ -80,8 +118,38 @@ def parse(data: dict) -> Config:
     _reject_unknown(data, sections, "sección")
     config = Config(**{name: _section(cls, name, data.get(name, {}))
                        for name, cls in sections.items()})
-    _validate(config)
+    validate(config)
     return config
+
+
+def save(config: Config, path: Path) -> None:
+    """Actualiza `path` sin perder los comentarios ni el orden que tenga."""
+    try:
+        text = path.read_text(encoding="utf-8-sig") if path.exists() else ""
+        document = tomlkit.parse(text)
+        default = Config()
+        for section in fields(Config):
+            values, defaults = getattr(config, section.name), getattr(default, section.name)
+            for key in fields(values):
+                value = getattr(values, key.name)
+                present = section.name in document and key.name in document[section.name]
+                # Lo que nunca se cambió no se escribe: sigue al valor de fábrica.
+                if present or value != getattr(defaults, key.name):
+                    if section.name not in document:
+                        document[section.name] = tomlkit.table()
+                    if not present or document[section.name][key.name] != value:
+                        document[section.name][key.name] = value
+        write_text(path, tomlkit.dumps(document))
+    except (OSError, ValueError, tomlkit.exceptions.TOMLKitError) as e:
+        raise ConfigError(f"No se pudo guardar {path}: {e}") from e
+
+
+def write_text(path: Path, text: str) -> None:
+    """Escribe todo o nada: un corte a mitad de camino no deja el archivo roto."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(text, encoding="utf-8", newline="\n")
+    os.replace(temporary, path)
 
 
 def _reject_unknown(data: dict, known: dict, kind: str, prefix: str = "") -> None:
@@ -101,13 +169,12 @@ def _section(cls, name: str, data):
         if expected is float and type(value) is int:
             value = float(value)
         if type(value) is not expected or (expected is float and not math.isfinite(value)):
-            label = {float: "un número", int: "un número entero", str: "un texto"}[expected]
-            raise ConfigError(f"{name}.{key} tiene que ser {label}")
+            raise ConfigError(f"{name}.{key} tiene que ser {_TYPE_NAMES[expected]}")
         values[key] = value
     return cls(**values)
 
 
-def _validate(c: Config) -> None:
+def validate(c: Config) -> None:
     u = c.umbrales
     for name in ("ollama", "libre_hardware_monitor"):
         try:
@@ -130,5 +197,12 @@ def _validate(c: Config) -> None:
     for name in ("carga_alta", "vram_alta", "contexto_alto", "contexto_critico"):
         if not 0 < getattr(u, name) <= 100:
             raise ConfigError(f"umbrales.{name} tiene que ser mayor que 0 y no pasar de 100")
+    a = c.apariencia
+    if not 8 <= a.tamano <= 60:
+        raise ConfigError("apariencia.tamano tiene que estar entre 8 y 60")
+    if not 0.2 <= a.opacidad <= 1:
+        raise ConfigError("apariencia.opacidad tiene que estar entre 0.2 y 1")
+    if not 0.25 <= a.velocidad <= 4:
+        raise ConfigError("apariencia.velocidad tiene que estar entre 0.25 y 4")
     if u.cpu_sostenida_segundos < 0:
         raise ConfigError("umbrales.cpu_sostenida_segundos no puede ser negativo")

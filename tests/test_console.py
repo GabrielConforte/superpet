@@ -1,5 +1,3 @@
-import pytest
-
 from superpet.__main__ import main
 from superpet.config import Umbrales
 from superpet.console import render
@@ -47,11 +45,6 @@ def test_render_nothing_available():
         Umbrales(),
     )
     assert text.count("no disponible") == 3
-
-
-@pytest.fixture(autouse=True)
-def _no_user_config(monkeypatch, tmp_path):
-    monkeypatch.setenv("APPDATA", str(tmp_path))
 
 
 def test_main_reads_once(capsys):

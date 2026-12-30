@@ -12,10 +12,11 @@ dependencies = [
     "nvidia-ml-py>=12.535",
     "psutil>=5.9",
     "PySide6-Essentials>=6.7",
+    "tomlkit>=0.12",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pillow>=10", "pytest>=8", "ruff>=0.6"]
 
 [project.scripts]
 superpet = "superpet.__main__:main"

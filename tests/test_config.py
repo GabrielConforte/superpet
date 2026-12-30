@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -54,3 +55,28 @@ def test_unreadable_files(tmp_path):
     path.write_text("[gpu", encoding="utf-8")
     with pytest.raises(config.ConfigError, match="TOML válido"):
         config.load(path)
+
+
+def test_save_writes_only_changes_and_keeps_comments(tmp_path):
+    path = tmp_path / "nueva" / "config.toml"
+    config.save(config.Config(), path)
+    assert path.read_text(encoding="utf-8").strip() == ""
+
+    path.write_text("# mío\n[umbrales]\ngpu_temp_alta = 70 # ojo\n", encoding="utf-8")
+    cfg = config.load(path)
+    cfg = replace(
+        cfg,
+        umbrales=replace(cfg.umbrales, gpu_temp_alta=80.0),
+        apariencia=replace(cfg.apariencia, opacidad=0.5),
+        capacidades=replace(cfg.capacidades, globos=False),
+    )
+    config.save(cfg, path)
+    text = path.read_text(encoding="utf-8")
+    assert "# mío" in text and "# ojo" in text and "carga_alta" not in text
+    assert config.load(path) == cfg
+
+
+def test_save_reports_failure(tmp_path):
+    (tmp_path / "archivo").write_text("")
+    with pytest.raises(config.ConfigError, match="No se pudo guardar"):
+        config.save(config.Config(), tmp_path / "archivo" / "config.toml")

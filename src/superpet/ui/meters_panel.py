@@ -62,6 +62,9 @@ class MetersPanel(QWidget):
                 )
         self.adjustSize()
 
+    def set_thresholds(self, thresholds: Umbrales) -> None:
+        self._thresholds = thresholds
+
     def show_error(self, message: str) -> None:
         self._title.setText(message)
 

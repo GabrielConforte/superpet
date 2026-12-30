@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from .config import Umbrales
-from .sensors import Snapshot
+from .sensors import DISABLED, Snapshot
 
 GIB = 1024**3
 
@@ -26,7 +26,9 @@ class Meter:
 def build(s: Snapshot, u: Umbrales) -> list[Meter]:
     gpu, system = s.gpu, s.system
     meters = []
-    if gpu.error:
+    if gpu.error == DISABLED:
+        pass
+    elif gpu.error:
         meters.append(_missing("GPU", gpu.error))
     else:
         meters += [
@@ -35,7 +37,9 @@ def build(s: Snapshot, u: Umbrales) -> list[Meter]:
             _pct("GPU uso", gpu.load_pct),
             _memory("VRAM", gpu.vram_pct, gpu.vram_used, gpu.vram_total, u.vram_alta),
         ]
-    if s.cpu_temp.error:
+    if s.cpu_temp.error == DISABLED:
+        pass
+    elif s.cpu_temp.error:
         meters.append(_missing("CPU temperatura", s.cpu_temp.error))
     else:
         meters.append(
@@ -49,6 +53,8 @@ def build(s: Snapshot, u: Umbrales) -> list[Meter]:
 
 
 def _ollama(s: Snapshot, u: Umbrales) -> list[Meter]:
+    if s.ollama.error == DISABLED:
+        return []
     if s.ollama.error:
         return [_missing("Ollama", s.ollama.error)]
     if not s.ollama.models:

@@ -1,8 +1,9 @@
 import pytest
 
-from superpet.config import Umbrales
+from superpet.config import Capacidades, Umbrales
 from superpet.mood import Mood, MoodEngine
 from superpet.sensors import (
+    DISABLED,
     CpuTempReading,
     GpuReading,
     OllamaModel,
@@ -75,3 +76,22 @@ def test_cpu_has_to_be_sustained(engine):
     readings = [(0, 95), (8, 95), (9, 20), (10, 95), (19, 95), (20, 95)]
     moods = [engine.update(snap(cpu=pct), now).mood for now, pct in readings]
     assert moods == [Mood.NORMAL] * 5 + [Mood.OVERWHELMED]
+
+
+@pytest.mark.parametrize(
+    ("ability", "changes"),
+    [
+        ("reaccion_calor", {"gpu": 90}),
+        ("reaccion_sobrecarga", {"ram": 95}),
+        ("reaccion_contexto", {"context": 99}),
+        ("reaccion_pensar", {"generating": True}),
+        ("reaccion_dormir", {"ollama": OllamaReading()}),
+    ],
+)
+def test_reactions_can_be_turned_off(ability, changes):
+    engine = MoodEngine(Umbrales(), Capacidades(**{ability: False}))
+    assert engine.update(snap(**changes), 0).mood is Mood.NORMAL
+
+
+def test_ignoring_ollama_does_not_put_it_to_sleep(engine):
+    assert engine.update(snap(ollama=OllamaReading(error=DISABLED)), 0).mood is Mood.NORMAL

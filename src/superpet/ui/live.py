@@ -24,9 +24,13 @@ class MonitorThread(QThread):
         self._config = config
         self._stop = threading.Event()
 
+    def configure(self, config: Config) -> None:
+        self._config = config
+
     def run(self) -> None:
         with Monitor(self._config) as monitor:
             while not self._stop.is_set():
+                monitor.configure(self._config)
                 start = time.monotonic()
                 try:
                     self.read.emit(monitor.read())
@@ -45,13 +49,18 @@ class Live(QObject):
     def __init__(self, window: PetWindow, config: Config):
         super().__init__(window)
         self._window = window
-        self._engine = MoodEngine(config.umbrales)
+        self._engine = MoodEngine(config.umbrales, config.capacidades)
         self.panel = MetersPanel(config.umbrales)
         self._thread = MonitorThread(config, self)
         self._thread.read.connect(self.on_read)
         self._thread.failed.connect(self.panel.show_error)
         window.clicked.connect(self.toggle_panel)
         window.add_action("Medidores", self.toggle_panel)
+
+    def configure(self, config: Config) -> None:
+        self._engine.configure(config.umbrales, config.capacidades)
+        self.panel.set_thresholds(config.umbrales)
+        self._thread.configure(config)
 
     def start(self) -> None:
         self._thread.start()

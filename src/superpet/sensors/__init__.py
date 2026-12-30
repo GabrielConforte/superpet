@@ -2,6 +2,7 @@
 
 from .monitor import Monitor
 from .readings import (
+    DISABLED,
     CpuTempReading,
     GpuReading,
     OllamaModel,
@@ -12,6 +13,7 @@ from .readings import (
 )
 
 __all__ = [
+    "DISABLED",
     "CpuTempReading",
     "GpuReading",
     "Monitor",

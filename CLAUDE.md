@@ -24,7 +24,7 @@ python -m ruff check .                 # lint
 1. **Base y sensores** (hecha): configuración y datos en consola.
 2. **Mascota ASCII flotante** (hecha): todas las animaciones y `--demo`.
 3. **Conexión real** (hecha): estados con datos en vivo y medidores.
-4. Panel de control: Apariencia, Animaciones, Capacidades, Umbrales; carga de imágenes.
+4. **Panel de control** (hecha): Apariencia, Animaciones, Capacidades, Umbrales; imágenes.
 5. Tokens y chat: chat con el modelo; "sin aliento" (respuesta cortada por límite de salida).
 6. Cierre: `.exe`, bandeja del sistema, inicio opcional con Windows.
 
@@ -36,7 +36,10 @@ python -m ruff check .                 # lint
   dormida `-.-`. Sin bigotes; la boca aparte se dibuja solo si está abierta (acalorada).
 - **Mascota:** gato ASCII. Cada mascota es una carpeta con `mascota.toml` y, por estado, un `.txt`
   de cuadros o imágenes (PNG, GIF, WebP, secuencia). Los estados sin imagen siguen en ASCII.
-  La original no se modifica: editarla crea una copia.
+  La original no se modifica: editarla crea una copia en `%APPDATA%\SuperPet\mascotas`. El ASCII
+  no se borra al poner imágenes, para poder volver.
+- **Panel de control:** los cambios se aplican y se guardan solos, sin botón Guardar. Escribe
+  `config.toml` con `tomlkit`, para conservar los comentarios, y solo lo que difiere de fábrica.
 - **Estados, de mayor a menor prioridad:** acalorada (temperatura de GPU o CPU), agobiada (RAM,
   VRAM o CPU sostenida 10 s), molesta (contexto: 80 % / 95 %), sin aliento (respuesta cortada por
   límite de salida), pensando, dormida, normal. "Contenta" es la reacción
@@ -54,6 +57,9 @@ python -m ruff check .                 # lint
 - Los valores de `Mood` (`mood.py`) son también el nombre del `.txt` y de la sección en
   `mascota.toml`. Estado nuevo: agregarlo ahí y en `mascotas/gato-ascii/` (hay test).
 - Cuadros ASCII separados por una línea `---` y alineados abajo; las líneas vacías cuentan.
+- Los cambios pasan por `Settings` (configuración) y `Library` (mascota), en `ui/settings.py`; el
+  resto escucha sus señales. Opción nueva en `config.py`: agregarla también al panel (hay test).
+- Un sensor apagado por el usuario devuelve `error=DISABLED`: no se muestra ni cuenta como falla.
 - `ui/` es lo único que importa Qt; el resto se puede usar y probar sin interfaz.
 - Código en inglés; textos al usuario, comentarios, documentación y claves de configuración en
   español (rioplatense).

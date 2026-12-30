@@ -62,7 +62,7 @@ def test_content_is_required_and_not_empty(folder):
     with pytest.raises(pets.PetError, match="ningún cuadro"):
         pets.load(folder)
     (folder / "normal.txt").unlink()
-    with pytest.raises(pets.PetError, match="obligatorio"):
+    with pytest.raises(pets.PetError, match="obligatoria"):
         pets.load(folder)
 
 

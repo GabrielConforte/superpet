@@ -1,7 +1,6 @@
 import pytest
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
 
 from superpet import pets
 from superpet.config import Config, General
@@ -17,11 +16,6 @@ from superpet.ui import live as live_module
 from superpet.ui import pet_window
 from superpet.ui.demo import Demo
 from superpet.ui.strokes import StrokeDetector
-
-
-@pytest.fixture(scope="session")
-def app():
-    return QApplication.instance() or QApplication([])
 
 
 @pytest.fixture
@@ -63,7 +57,7 @@ def test_petting_is_momentary_and_keeps_new_mood(window, monkeypatch):
 def test_animation_advances(window):
     window.set_mood(Mood.OVERWHELMED)  # 120 ms por cuadro
     QTest.qWait(180)
-    assert window._frame > 0
+    assert window._player.index > 0
 
 
 def test_drag_moves_and_click_does_not(window):
@@ -111,6 +105,9 @@ def live(window, monkeypatch):
 
     class FakeMonitor:
         def __init__(self, config):
+            pass
+
+        def configure(self, config):
             pass
 
         def __enter__(self):

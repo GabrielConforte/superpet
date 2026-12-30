@@ -5,7 +5,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import config, console, pets
+from . import config, console
 from .sensors import Monitor
 
 
@@ -26,32 +26,21 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.una_vez and not args.datos:
         parser.error("--una-vez se usa junto con --datos")
-    if args.demo:
-        return run_window(lambda app: app.run_demo())
-
     try:
         cfg = config.load(args.config)
     except config.ConfigError as e:
         print(f"Error de configuración: {e}", file=sys.stderr)
         return 2
     if not args.datos:
-        return run_window(lambda app: app.run_live(cfg))
+        # Import tardío: --datos no necesita cargar Qt.
+        from .ui import app
+
+        return app.run(cfg, args.config or config.default_path(), demo=args.demo)
     try:
         show_readings(cfg, once=args.una_vez)
     except KeyboardInterrupt:
         pass
     return 0
-
-
-def run_window(run) -> int:
-    # Import tardío: --datos no necesita cargar Qt.
-    from .ui import app
-
-    try:
-        return run(app)
-    except pets.PetError as e:
-        print(f"Error en la mascota: {e}", file=sys.stderr)
-        return 2
 
 
 def show_readings(cfg: config.Config, once: bool) -> None:

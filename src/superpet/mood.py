@@ -3,8 +3,8 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
-from .config import Umbrales
-from .sensors import Snapshot
+from .config import Capacidades, Umbrales
+from .sensors import DISABLED, Snapshot
 
 
 class Mood(StrEnum):
@@ -41,14 +41,18 @@ class MoodEngine:
 
     MARGIN = 3
 
-    def __init__(self, thresholds: Umbrales):
-        self._t = thresholds
+    def __init__(self, thresholds: Umbrales, abilities: Capacidades | None = None):
+        self.configure(thresholds, abilities or Capacidades())
         self._active: set[str] = set()
         self._cpu_busy_since: float | None = None
 
+    def configure(self, thresholds: Umbrales, abilities: Capacidades) -> None:
+        self._t = thresholds
+        self._can = abilities
+
     def update(self, s: Snapshot, now: float) -> Diagnosis:
         """`now`: segundos de un reloj monótono."""
-        t = self._t
+        t, can = self._t, self._can
         # Se evalúan todos siempre, aunque gane uno, para que cada uno conserve su memoria.
         gpu, cpu = s.gpu.temp_c, s.cpu_temp.temp_c
         gpu_critical = self._over("gpu_critical", gpu, t.gpu_temp_critica)
@@ -62,28 +66,41 @@ class MoodEngine:
         context_critical = self._over("context_critical", context, t.contexto_critico)
         context_high = self._over("context_high", context, t.contexto_alto)
 
-        def first(mood: Mood, *candidates: tuple[bool, str]) -> Diagnosis | None:
+        def first(
+            enabled: bool, mood: Mood, *candidates: tuple[bool, str]
+        ) -> Diagnosis | None:
+            if not enabled:
+                return None
             return next((Diagnosis(mood, reason) for over, reason in candidates if over), None)
 
         gpu_text, cpu_text = f"GPU a {gpu or 0:.0f} °C", f"CPU a {cpu or 0:.0f} °C"
         context_text = f"Contexto al {context or 0:.0f} %"
         return (
-            first(Mood.HOT_CRITICAL, (gpu_critical, gpu_text), (cpu_critical, cpu_text))
-            or first(Mood.HOT, (gpu_hot, gpu_text), (cpu_hot, cpu_text))
+            first(
+                can.reaccion_calor,
+                Mood.HOT_CRITICAL,
+                (gpu_critical, gpu_text),
+                (cpu_critical, cpu_text),
+            )
+            or first(can.reaccion_calor, Mood.HOT, (gpu_hot, gpu_text), (cpu_hot, cpu_text))
             or first(
+                can.reaccion_sobrecarga,
                 Mood.OVERWHELMED,
                 (ram, f"RAM al {s.system.ram_pct:.0f} %"),
                 (vram, f"VRAM al {s.gpu.vram_pct or 0:.0f} %"),
                 (cpu_load, f"CPU al {s.system.cpu_pct:.0f} %"),
             )
-            or first(Mood.ANNOYED_CRITICAL, (context_critical, context_text))
-            or first(Mood.ANNOYED, (context_high, context_text))
             or first(
+                can.reaccion_contexto, Mood.ANNOYED_CRITICAL, (context_critical, context_text)
+            )
+            or first(can.reaccion_contexto, Mood.ANNOYED, (context_high, context_text))
+            or first(
+                can.reaccion_dormir and s.ollama.error != DISABLED,
                 Mood.ASLEEP,
                 (s.ollama.error is not None, s.ollama.error or ""),
                 (not s.ollama.models, "Sin modelo cargado"),
             )
-            or first(Mood.THINKING, (s.runner.generating is True, ""))
+            or first(can.reaccion_pensar, Mood.THINKING, (s.runner.generating is True, ""))
             or Diagnosis(Mood.NORMAL)
         )
 

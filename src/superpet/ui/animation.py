@@ -1,0 +1,176 @@
+"""Reproducción y dibujo de animaciones, para la mascota y para la vista previa."""
+
+import sys
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+from PySide6.QtCore import QBuffer, QObject, QPointF, QRectF, QSizeF, Qt, QTimer, Signal
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QFontMetricsF,
+    QImageReader,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QPixmap,
+)
+
+from ..mood import Mood
+from ..pets import Animation, Frame, Pet, PetError
+
+OUTLINE = QColor(20, 20, 28)
+MAX_IMAGE_FRAMES = 300
+MAX_IMAGE_SIDE = 640  # píxeles; más grande solo gasta memoria
+
+
+@dataclass(frozen=True)
+class Step:
+    frame: Frame | QPixmap
+    ms: int
+
+
+Clip = tuple[Step, ...]
+
+
+def load_images(files: Sequence[Path], ms: int) -> Clip:
+    """Una secuencia de imágenes, animadas o no. `ms` vale para las que no traen duración."""
+    steps: list[Step] = []
+    for file in files:
+        try:
+            data = file.read_bytes()
+        except OSError as e:
+            raise PetError(f"No se pudo leer {file.name}: {e.strerror or e}") from e
+        # Desde memoria: en Windows, tener el archivo abierto impediría reemplazarlo.
+        buffer = QBuffer()
+        buffer.setData(data)
+        buffer.open(QBuffer.OpenModeFlag.ReadOnly)
+        reader = QImageReader(buffer)
+        reader.setDecideFormatFromContent(True)
+        animated = reader.supportsAnimation() and reader.imageCount() != 1
+        first = len(steps)
+        while len(steps) < MAX_IMAGE_FRAMES:
+            image = reader.read()
+            if image.isNull():
+                break
+            if max(image.width(), image.height()) > MAX_IMAGE_SIDE:
+                image = image.scaled(
+                    MAX_IMAGE_SIDE,
+                    MAX_IMAGE_SIDE,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+            # Muchos GIF declaran 0 ms; como los navegadores, se usa 100.
+            delay = (reader.nextImageDelay() or 100) if animated else ms
+            steps.append(Step(QPixmap.fromImage(image), delay))
+            if not animated:
+                break
+        if len(steps) >= MAX_IMAGE_FRAMES:
+            break
+        if len(steps) == first:
+            raise PetError(f"{file.name} no es una imagen que se pueda abrir")
+    return tuple(steps)
+
+
+class PetRenderer:
+    def __init__(self, pet: Pet, font_size: int):
+        self._pet = pet
+        self._clips: dict[Mood, Clip] = {}
+        self._font = QFont()
+        self._font.setFamilies(["Cascadia Mono", "Consolas", "DejaVu Sans Mono", "Courier New"])
+        self._font.setStyleHint(QFont.StyleHint.Monospace)
+        self._font.setBold(True)
+        self.set_font_size(font_size)
+
+    def set_font_size(self, pixels: int) -> None:
+        self._font.setPixelSize(pixels)
+        metrics = QFontMetricsF(self._font)
+        self._cell_w = metrics.horizontalAdvance("M")
+        self._cell_h = metrics.height()
+        self._ascent = metrics.ascent()
+        self._outline_width = pixels / 4
+
+    @property
+    def size(self) -> QSizeF:
+        return QSizeF(self._pet.columns * self._cell_w, self._pet.rows * self._cell_h)
+
+    def clip(self, mood: Mood) -> Clip:
+        if mood not in self._clips:
+            self._clips[mood] = self._load(self._pet.animations[mood])
+        return self._clips[mood]
+
+    def _load(self, animation: Animation) -> Clip:
+        if animation.images:
+            try:
+                return load_images(animation.images, animation.ms)
+            except PetError as e:  # se arruinó después de cargarla: queda el dibujo ASCII
+                print(f"Error en la mascota: {e}", file=sys.stderr)
+        return tuple(Step(frame, animation.ms) for frame in animation.frames)
+
+    def paint(self, painter: QPainter, area: QRectF, mood: Mood, frame: Frame | QPixmap) -> None:
+        """Dibuja centrado y apoyado en el borde inferior de `area`."""
+        box = QRectF(0, 0, self.size.width(), self.size.height())
+        box.moveCenter(area.center())
+        box.moveBottom(area.bottom())
+        if isinstance(frame, QPixmap):
+            size = QSizeF(frame.size()).scaled(box.size(), Qt.AspectRatioMode.KeepAspectRatio)
+            target = QRectF(QPointF(box.center().x() - size.width() / 2, 0), size)
+            target.moveBottom(box.bottom())
+            painter.drawPixmap(target, frame, QRectF(frame.rect()))
+        else:
+            self._paint_ascii(painter, box, self._pet.animations[mood], frame)
+
+    def _paint_ascii(
+        self, painter: QPainter, box: QRectF, animation: Animation, frame: Frame
+    ) -> None:
+        top = box.bottom() - len(frame) * self._cell_h + self._ascent
+        paths: dict[str, QPainterPath] = {}
+        for row, line in enumerate(frame):
+            for column, char in enumerate(line):
+                if char == " ":
+                    continue
+                # Letra por letra: así la grilla no depende de la fuente instalada.
+                origin = QPointF(box.left() + column * self._cell_w, top + row * self._cell_h)
+                color = animation.accents.get(char, animation.color)
+                paths.setdefault(color, QPainterPath()).addText(origin, self._font, char)
+        # Contorno oscuro debajo de todo, para que se lea sobre cualquier fondo.
+        pen = QPen(OUTLINE, self._outline_width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        for path in paths.values():
+            painter.strokePath(path, pen)
+        for color, path in paths.items():
+            painter.fillPath(path, QColor(color))
+
+
+class Player(QObject):
+    """Recorre los cuadros de un Clip respetando la duración de cada uno."""
+
+    frame_changed = Signal()
+
+    def __init__(self, parent: QObject | None = None):
+        super().__init__(parent)
+        self.speed = 1.0
+        self.index = 0
+        self._clip: Clip = ()
+        self._timer = QTimer(self, singleShot=True, timeout=self._advance)
+
+    @property
+    def frame(self) -> Frame | QPixmap | None:
+        return self._clip[self.index].frame if self._clip else None
+
+    def play(self, clip: Clip, speed: float) -> None:
+        self._clip, self.speed, self.index = clip, speed, 0
+        self._schedule()
+        self.frame_changed.emit()
+
+    def _advance(self) -> None:
+        self.index = (self.index + 1) % len(self._clip)
+        self._schedule()
+        self.frame_changed.emit()
+
+    def _schedule(self) -> None:
+        if len(self._clip) > 1:
+            self._timer.start(max(16, round(self._clip[self.index].ms / self.speed)))
+        else:
+            self._timer.stop()

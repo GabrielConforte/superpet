@@ -6,7 +6,14 @@ from ..config import Config
 from .cpu_temp import read_cpu_temp
 from .gpu import GpuSensor
 from .ollama import read_ollama
-from .readings import Snapshot
+from .readings import (
+    DISABLED,
+    CpuTempReading,
+    GpuReading,
+    OllamaReading,
+    RunnerReading,
+    Snapshot,
+)
 from .runner import RunnerSensor
 from .system import read_system
 
@@ -19,12 +26,28 @@ class Monitor:
         # En paralelo: un servicio apagado puede tardar hasta el timeout en fallar.
         self._pool = ThreadPoolExecutor(max_workers=5, thread_name_prefix="sensor")
 
+    def configure(self, config: Config) -> None:
+        """Vale desde la próxima lectura. Se puede llamar desde otro hilo."""
+        self._config = config
+
     def read(self) -> Snapshot:
-        gpu = self._pool.submit(self._gpu.read)
+        config, enabled = self._config, self._config.capacidades
+
+        def submit(on: bool, off_reading, func, *args):
+            return self._pool.submit(func, *args) if on else self._pool.submit(lambda: off_reading)
+
+        gpu = submit(enabled.vigilar_gpu, GpuReading(error=DISABLED), self._gpu.read)
         system = self._pool.submit(read_system)
-        cpu_temp = self._pool.submit(read_cpu_temp, self._config.libre_hardware_monitor.url)
-        ollama = self._pool.submit(read_ollama, self._config.ollama.url)
-        runner = self._pool.submit(self._runner.read)
+        cpu_temp = submit(
+            enabled.vigilar_cpu_temp,
+            CpuTempReading(error=DISABLED),
+            read_cpu_temp,
+            config.libre_hardware_monitor.url,
+        )
+        ollama = submit(
+            enabled.vigilar_ollama, OllamaReading(error=DISABLED), read_ollama, config.ollama.url
+        )
+        runner = submit(enabled.vigilar_ollama, RunnerReading(), self._runner.read)
         return Snapshot(
             gpu.result(), system.result(), cpu_temp.result(), ollama.result(), runner.result()
         )

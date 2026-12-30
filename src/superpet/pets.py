@@ -1,4 +1,8 @@
-"""Carga de mascotas: una carpeta con mascota.toml y un .txt de cuadros por estado."""
+"""Carga de mascotas: una carpeta con mascota.toml y, por cada estado, su animación.
+
+La animación de un estado es <estado>.txt (cuadros ASCII) o una carpeta <estado>/ con imágenes,
+que tiene prioridad. Las imágenes se muestran por orden de nombre.
+"""
 
 import re
 import tomllib
@@ -10,7 +14,9 @@ from .mood import Mood
 BUILTIN_DIR = Path(__file__).parent / "mascotas"
 FRAME_SEPARATOR = "---"
 _COLOR = re.compile(r"#[0-9a-fA-F]{6}")
-_MIN_FRAME_MS = 50
+MIN_FRAME_MS = 50
+IMAGE_SUFFIXES = (".png", ".gif", ".webp")
+_DEFAULT_SIZE = (21, 7)  # columnas y filas si la mascota no tiene ningún dibujo ASCII
 
 # Animación que se usa si la mascota no trae la del estado.
 _FALLBACK = {Mood.ANNOYED_CRITICAL: Mood.ANNOYED, Mood.HOT_CRITICAL: Mood.HOT}
@@ -24,7 +30,8 @@ class PetError(Exception):
 
 @dataclass(frozen=True)
 class Animation:
-    frames: tuple[Frame, ...]
+    frames: tuple[Frame, ...] = ()
+    images: tuple[Path, ...] = ()  # si hay, se usan en lugar de `frames`
     color: str = "#ffffff"
     ms: int = 500
     phrase: str = ""
@@ -50,11 +57,11 @@ def load(folder: Path) -> Pet:
 
     own = {}
     for mood in Mood:
-        path = folder / f"{mood}.txt"
-        if path.exists():
-            own[mood] = _animation(path, states.get(mood, {}))
+        images = find_images(folder, mood)
+        if images or (folder / f"{mood}.txt").exists():
+            own[mood] = _animation(folder, mood, images, states.get(mood, {}))
     if Mood.NORMAL not in own:
-        raise PetError(f"{folder.name}: falta {Mood.NORMAL}.txt, que es obligatorio")
+        raise PetError(f"{folder.name}: falta la animación {Mood.NORMAL}, que es obligatoria")
 
     # Todos los cuadros comparten medida para que la mascota no salte al cambiar de estado.
     frames = [frame for animation in own.values() for frame in animation.frames]
@@ -64,9 +71,25 @@ def load(folder: Path) -> Pet:
             mood: own.get(mood) or own.get(_FALLBACK.get(mood)) or own[Mood.NORMAL]
             for mood in Mood
         },
-        columns=max(len(line) for frame in frames for line in frame),
-        rows=max(len(frame) for frame in frames),
+        columns=max((len(line) for frame in frames for line in frame), default=_DEFAULT_SIZE[0]),
+        rows=max((len(frame) for frame in frames), default=_DEFAULT_SIZE[1]),
     )
+
+
+def find_images(folder: Path, mood: Mood) -> tuple[Path, ...]:
+    try:
+        files = [f for f in (folder / mood).iterdir() if f.suffix.lower() in IMAGE_SUFFIXES]
+    except (FileNotFoundError, NotADirectoryError):
+        return ()
+    except OSError as e:
+        raise PetError(f"No se pudo leer {folder / mood}: {e.strerror or e}") from e
+    return tuple(sorted(files, key=natural_order))
+
+
+def natural_order(path: Path) -> list:
+    """Ordena por nombre poniendo 2.png antes que 10.png."""
+    parts = re.split(r"([0-9]+)", path.name.lower())
+    return [int(part) if i % 2 else part for i, part in enumerate(parts)]
 
 
 def _read(path: Path) -> str:
@@ -95,12 +118,12 @@ def parse_frames(text: str) -> tuple[Frame, ...]:
     return tuple(tuple(frame) for frame in frames if any(frame))
 
 
-def _animation(path: Path, settings) -> Animation:
-    where = f"{path.parent.name}, estado {path.stem}"
+def _animation(folder: Path, mood: Mood, images: tuple[Path, ...], settings) -> Animation:
+    where, path = f"{folder.name}, estado {mood}", folder / f"{mood}.txt"
     if not isinstance(settings, dict):
         raise PetError(f"{where}: tiene que ser una sección")
-    frames = parse_frames(_read(path))
-    if not frames:
+    frames = parse_frames(_read(path)) if path.exists() else ()
+    if not frames and not images:
         raise PetError(f"{where}: {path.name} no tiene ningún cuadro")
     unknown = settings.keys() - {"color", "ms", "frase", "acentos"}
     if unknown:
@@ -108,8 +131,8 @@ def _animation(path: Path, settings) -> Animation:
 
     color, ms = settings.get("color", "#ffffff"), settings.get("ms", 500)
     accents, phrase = settings.get("acentos", {}), settings.get("frase", "")
-    if type(ms) is not int or ms < _MIN_FRAME_MS:
-        raise PetError(f"{where}: ms tiene que ser un entero de {_MIN_FRAME_MS} o más")
+    if type(ms) is not int or ms < MIN_FRAME_MS:
+        raise PetError(f"{where}: ms tiene que ser un entero de {MIN_FRAME_MS} o más")
     if not isinstance(phrase, str):
         raise PetError(f"{where}: frase tiene que ser un texto")
     if not isinstance(accents, dict) or any(len(char) != 1 for char in accents):
@@ -117,4 +140,4 @@ def _animation(path: Path, settings) -> Animation:
     for value in (color, *accents.values()):
         if not isinstance(value, str) or not _COLOR.fullmatch(value):
             raise PetError(f"{where}: {value!r} no es un color como #ffcc00")
-    return Animation(frames, color, ms, phrase, accents)
+    return Animation(frames, images, color, ms, phrase, accents)

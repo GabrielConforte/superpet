@@ -1,4 +1,5 @@
 # Configuración de SuperPet. Es opcional: sin archivo se usan estos mismos valores.
+# Casi todo se cambia también desde el panel de control, que escribe este mismo archivo.
 # Copiala a %APPDATA%\SuperPet\config.toml, o indicá otra ruta con --config.
 
 [general]
@@ -25,3 +26,22 @@ vram_alta = 95.0           # más alto, porque Ollama llena la VRAM a propósito
 cpu_sostenida_segundos = 10.0   # cuánto tiene que durar la CPU alta para que cuente
 contexto_alto = 80.0       # % del contexto usado
 contexto_critico = 95.0
+
+[apariencia]
+mascota = "gato-ascii"     # carpeta de la mascota
+tamano = 20                # de 8 a 60
+opacidad = 1.0             # de 0.2 a 1
+velocidad = 1.0            # de 0.25 a 4
+
+[capacidades]
+vigilar_gpu = true
+vigilar_cpu_temp = true
+vigilar_ollama = true
+reaccion_calor = true
+reaccion_sobrecarga = true
+reaccion_contexto = true
+reaccion_pensar = true
+reaccion_dormir = true
+caricias = true
+globos = true
+siempre_visible = true

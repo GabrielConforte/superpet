@@ -6,6 +6,9 @@ Un valor None significa "no disponible": nunca se reemplaza por 0 ni por una est
 
 from dataclasses import dataclass
 
+# Valor de `error` cuando el usuario apagó el sensor: no se muestra ni cuenta como falla.
+DISABLED = "desactivado"
+
 
 @dataclass(frozen=True)
 class GpuReading:

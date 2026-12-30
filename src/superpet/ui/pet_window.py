@@ -2,17 +2,18 @@
 
 import time
 
-from PySide6.QtCore import QPoint, QPointF, QRectF, Qt, QTimer, Signal
-from PySide6.QtGui import QAction, QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen
+from PySide6.QtCore import QPoint, QRectF, Qt, QTimer, Signal
+from PySide6.QtGui import QAction, QColor, QFont, QFontMetricsF, QPainter, QPen
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
 
+from ..config import Apariencia, Capacidades
 from ..mood import Mood
 from ..pets import Animation, Pet
+from .animation import OUTLINE, PetRenderer, Player
 from .strokes import StrokeDetector
 
-FONT_SIZE = 20  # píxeles
 MARGIN = 8
-OUTLINE = QColor(20, 20, 28)
+MIN_WIDTH = 240  # para que las frases entren aunque la mascota sea chica
 SPEECH_MS = 4000
 PETTED_MS = 2500
 
@@ -35,40 +36,68 @@ class PetWindow(QWidget):
         self.setMouseTracking(True)
         self.setCursor(Qt.CursorShape.OpenHandCursor)
 
-        self._pet = pet
+        self._look = Apariencia()
+        self._can = Capacidades()
         self._mood = Mood.NORMAL
         self._reason = ""
-        self._frame = 0
         self._speech = ""
         self._strokes = StrokeDetector()
         self._press: QPoint | None = None  # posición global del clic
         self._grab = QPoint()  # del clic a la esquina de la ventana
         self._dragging = False
 
-        self._font = QFont()
-        self._font.setFamilies(["Cascadia Mono", "Consolas", "DejaVu Sans Mono", "Courier New"])
-        self._font.setStyleHint(QFont.StyleHint.Monospace)
-        self._font.setPixelSize(FONT_SIZE)
-        self._font.setBold(True)
         self._speech_font = QFont()
         self._speech_font.setPixelSize(14)
-        metrics = QFontMetricsF(self._font)
-        self._cell_w = metrics.horizontalAdvance("M")
-        self._cell_h = metrics.height()
-        self._ascent = metrics.ascent()
         self._speech_h = QFontMetricsF(self._speech_font).height() * 2 + 14
-        self.setFixedSize(
-            round(pet.columns * self._cell_w + 2 * MARGIN),
-            round(pet.rows * self._cell_h + self._speech_h + 2 * MARGIN),
-        )
 
-        self._frame_timer = QTimer(self, timeout=self._next_frame)
         self._speech_timer = QTimer(self, singleShot=True, timeout=self._hush)
         self._petted_timer = QTimer(self, singleShot=True, timeout=self._start_animation)
+        self._player = Player(self)
+        self._player.frame_changed.connect(self.update)
 
         self.menu = QMenu(self)
         self._quit_action = self.menu.addAction("Salir", QApplication.quit)
+        self.set_pet(pet)
+
+    # --- Apariencia ---
+
+    def set_pet(self, pet: Pet) -> None:
+        self._pet = pet
+        self._renderer = PetRenderer(pet, self._look.tamano)
+        self._fit()
         self._start_animation()
+
+    def configure(self, look: Apariencia, abilities: Capacidades) -> None:
+        old_look, old_abilities = self._look, self._can
+        self._look, self._can = look, abilities
+        if look.tamano != old_look.tamano:
+            self._renderer.set_font_size(look.tamano)
+            self._fit()
+        if look.velocidad != old_look.velocidad:
+            self._player.speed = look.velocidad
+        if not abilities.globos:
+            self._hush()
+        if abilities.siempre_visible != old_abilities.siempre_visible:
+            shown = self.isVisible()
+            # Cambiar esto oculta la ventana: hay que volver a mostrarla.
+            self.setWindowFlag(
+                Qt.WindowType.WindowStaysOnTopHint, abilities.siempre_visible
+            )
+            if shown:
+                self.show()
+        self.update()
+
+    def _fit(self) -> None:
+        """Ajusta la ventana al tamaño de la mascota sin moverla de donde está apoyada."""
+        size, old = self._renderer.size, self.geometry()
+        self.setFixedSize(
+            max(MIN_WIDTH, round(size.width() + 2 * MARGIN)),
+            round(size.height() + self._speech_h + 2 * MARGIN),
+        )
+        if self.isVisible():
+            bottom = old.y() + old.height() - self.height()
+            self.move(old.center().x() - self.width() // 2, bottom)
+            self._keep_on_screen()
 
     # --- Estado ---
 
@@ -97,6 +126,8 @@ class PetWindow(QWidget):
         self.say(self._animation.phrase)
 
     def say(self, text: str) -> None:
+        if not self._can.globos:
+            return
         self._speech = text
         self._speech_timer.start(SPEECH_MS)
         self.update()
@@ -118,12 +149,7 @@ class PetWindow(QWidget):
         return self._pet.animations[self.shown_mood]
 
     def _start_animation(self) -> None:
-        self._frame = 0
-        self._frame_timer.start(self._animation.ms)
-        self.update()
-
-    def _next_frame(self) -> None:
-        self._frame = (self._frame + 1) % len(self._animation.frames)
+        self._player.play(self._renderer.clip(self.shown_mood), self._look.velocidad)
         self.update()
 
     def _hush(self) -> None:
@@ -135,39 +161,21 @@ class PetWindow(QWidget):
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         # Casi invisible, pero no transparente del todo: Windows deja pasar los clics donde el
         # alfa es 0, y la mascota solo se podría agarrar justo sobre las letras.
         painter.fillRect(self._body_rect(), QColor(0, 0, 0, 1))
+        # La opacidad se aplica acá y no a la ventana, para no perder ese fondo.
+        painter.setOpacity(self._look.opacidad)
         if self._speech:
             self._paint_speech(painter)
-        self._paint_frame(painter)
+        if self._player.frame is not None:
+            body = self._body_rect().adjusted(MARGIN, 0, -MARGIN, -MARGIN)
+            self._renderer.paint(painter, body, self.shown_mood, self._player.frame)
 
     def _body_rect(self) -> QRectF:
         top = MARGIN + self._speech_h
         return QRectF(0, top, self.width(), self.height() - top)
-
-    def _paint_frame(self, painter: QPainter) -> None:
-        animation = self._animation
-        frame = animation.frames[self._frame]
-        top = self._body_rect().top() + (self._pet.rows - len(frame)) * self._cell_h
-        paths: dict[str, QPainterPath] = {}
-        for row, line in enumerate(frame):
-            for column, char in enumerate(line):
-                if char == " ":
-                    continue
-                # Letra por letra: así la grilla no depende de la fuente instalada.
-                origin = QPointF(
-                    MARGIN + column * self._cell_w, top + row * self._cell_h + self._ascent
-                )
-                color = animation.accents.get(char, animation.color)
-                paths.setdefault(color, QPainterPath()).addText(origin, self._font, char)
-        # Contorno oscuro debajo de todo, para que se lea sobre cualquier fondo.
-        pen = QPen(OUTLINE, 5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
-        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-        for path in paths.values():
-            painter.strokePath(path, pen)
-        for color, path in paths.items():
-            painter.fillPath(path, QColor(color))
 
     def _paint_speech(self, painter: QPainter) -> None:
         painter.setFont(self._speech_font)
@@ -192,7 +200,7 @@ class PetWindow(QWidget):
     def mouseMoveEvent(self, event) -> None:
         position = event.globalPosition().toPoint()
         if self._press is None:
-            if self._strokes.move(position.x(), time.monotonic()):
+            if self._can.caricias and self._strokes.move(position.x(), time.monotonic()):
                 self.pet_it()
             return
         distance = (position - self._press).manhattanLength()
