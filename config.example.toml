@@ -1,0 +1,23 @@
+# Configuración de SuperPet. Es opcional: sin archivo se usan estos mismos valores.
+# Copiala a %APPDATA%\SuperPet\config.toml, o indicá otra ruta con --config.
+
+[general]
+intervalo_segundos = 2.0
+
+[gpu]
+indice = 0    # si tenés más de una placa NVIDIA, cuál vigilar
+
+[ollama]
+# Usar 127.0.0.1 y no "localhost": en Windows "localhost" puede demorar cada consulta.
+url = "http://127.0.0.1:11434"
+
+[libre_hardware_monitor]
+# Temperatura de CPU. Requiere Options > Remote Web Server > Run en ese programa.
+url = "http://127.0.0.1:8085"
+
+[umbrales]
+gpu_temp_alta = 80.0       # grados C
+gpu_temp_critica = 87.0
+cpu_temp_alta = 85.0
+cpu_temp_critica = 95.0
+carga_alta = 90.0          # % de CPU, RAM o VRAM

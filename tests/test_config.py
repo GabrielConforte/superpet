@@ -1,0 +1,53 @@
+from pathlib import Path
+
+import pytest
+
+from superpet import config
+
+EXAMPLE = Path(__file__).parent.parent / "config.example.toml"
+
+
+def test_example_matches_defaults():
+    assert config.load(EXAMPLE) == config.Config()
+
+
+def test_missing_default_file_uses_defaults(monkeypatch, tmp_path):
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    assert config.load() == config.Config()
+
+
+def test_partial_file_with_bom(tmp_path):
+    path = tmp_path / "config.toml"
+    path.write_text("[umbrales]\ngpu_temp_alta = 70\n", encoding="utf-8-sig")
+    cfg = config.load(path)
+    assert cfg.umbrales.gpu_temp_alta == 70.0
+    assert cfg.umbrales.gpu_temp_critica == 87.0
+
+
+@pytest.mark.parametrize(
+    ("data", "message"),
+    [
+        ({"umbral": {}}, "sección desconocida: umbral"),
+        ({"gpu": {"index": 1}}, "clave desconocida: gpu.index"),
+        ({"gpu": 1}, "gpu tiene que ser una sección"),
+        ({"gpu": {"indice": True}}, "número entero"),
+        ({"gpu": {"indice": -1}}, "negativo"),
+        ({"umbrales": {"gpu_temp_alta": 90}}, "menor que gpu_temp_critica"),
+        ({"umbrales": {"carga_alta": float("nan")}}, "un número"),
+        ({"general": {"intervalo_segundos": 0}}, "0.5 o más"),
+        ({"ollama": {"url": "127.0.0.1:11434"}}, "ollama.url"),
+        ({"ollama": {"url": "http://127.0.0.1:abc"}}, "ollama.url"),
+    ],
+)
+def test_invalid(data, message):
+    with pytest.raises(config.ConfigError, match=message):
+        config.parse(data)
+
+
+def test_unreadable_files(tmp_path):
+    with pytest.raises(config.ConfigError, match="No se pudo leer"):
+        config.load(tmp_path / "no-existe.toml")
+    path = tmp_path / "config.toml"
+    path.write_text("[gpu", encoding="utf-8")
+    with pytest.raises(config.ConfigError, match="TOML válido"):
+        config.load(path)
