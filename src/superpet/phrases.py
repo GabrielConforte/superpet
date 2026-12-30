@@ -7,9 +7,10 @@ escribe el modelo del chat. A estas últimas no se les permiten números: los in
 import random
 import re
 
+from .alerts import GIB, Growth
 from .mood import Hog, Mood
 from .projects import Commit
-from .sensors import Snapshot
+from .sensors import DriveSpace, OllamaModel, Snapshot
 
 # El modelo solo opina en estados tranquilos: con calor o sin contexto, sería sumarle trabajo.
 CALM = (Mood.NORMAL, Mood.NORMAL_MUSIC, Mood.OUT_OF_BREATH)
@@ -43,6 +44,24 @@ def hog(hog: Hog) -> str:
     using = "ocupando" if hog.resource == "RAM" else "usando"
     advice = random.choice(("Yo lo apagaría.", "Yo lo cerraría.", "¿Y si lo cerramos?"))
     return f"{hog.name} está {using} el {hog.pct:.0f} % de la {hog.resource}. {advice}"
+
+
+def split_model(model: OllamaModel, pct: float) -> str:
+    name = _short(model.name)
+    if not model.size_vram:
+        return f"{name} quedó entero en la RAM, sin usar la GPU. Por eso va lento."
+    return f"El {pct:.0f} % de {name} no entró en la GPU. Por eso va más lento."
+
+
+def low_disk(drive: DriveSpace) -> str:
+    left = f"{drive.free / GIB:.0f} GB en {drive.name}"
+    return f"Quedan {left}. ¿Hay algún modelo que ya no uses?"
+
+
+def growth(growth: Growth) -> str:
+    before, after = (f"{gib:.1f}".replace(".", ",") for gib in (growth.before, growth.after))
+    span = "una hora" if growth.minutes == 60 else f"{growth.minutes} minutos"
+    return f"{growth.name} pasó de {before} a {after} GB en {span}. ¿Y si lo reiniciás?"
 
 
 def prepared(
@@ -117,7 +136,11 @@ def _model(s: Snapshot | None) -> str:
     """El modelo cargado, si no hay dudas de cuál es."""
     if s is None or len(s.ollama.models) != 1:
         return ""
-    name = s.ollama.models[0].name.rsplit("/", 1)[-1].removesuffix(":latest")
+    return _short(s.ollama.models[0].name)
+
+
+def _short(model: str) -> str:
+    name = model.rsplit("/", 1)[-1].removesuffix(":latest")
     return name if len(name) <= 28 else name[:27] + "…"
 
 

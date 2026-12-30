@@ -61,6 +61,7 @@ class Umbrales:
     contexto_critico: float = 95.0
     programa_ram: float = 30.0
     programa_cpu: float = 50.0
+    disco_libre: float = 15.0
 
 
 @dataclass(frozen=True)
@@ -80,12 +81,15 @@ class Capacidades:
     vigilar_musica: bool = True
     vigilar_internet: bool = True
     vigilar_programas: bool = True
+    vigilar_disco: bool = True
     reaccion_calor: bool = True
     reaccion_sobrecarga: bool = True
     reaccion_contexto: bool = True
     reaccion_corte: bool = True
     reaccion_pensar: bool = True
     reaccion_dormir: bool = True
+    reaccion_modelo: bool = True
+    reaccion_crecimiento: bool = True
     reaccion_logros: bool = True
     caricias: bool = True
     frases_contexto: bool = True
@@ -246,5 +250,7 @@ def validate(c: Config) -> None:
         raise ConfigError("apariencia.velocidad tiene que estar entre 0.25 y 4")
     if not re.fullmatch(r"(-?\d{1,6},-?\d{1,6})?", a.posicion, re.ASCII):
         raise ConfigError('apariencia.posicion tiene que ser como "100,200", o vacía')
+    if u.disco_libre < 0:
+        raise ConfigError("umbrales.disco_libre no puede ser negativo")
     if u.cpu_sostenida_segundos < 0:
         raise ConfigError("umbrales.cpu_sostenida_segundos no puede ser negativo")

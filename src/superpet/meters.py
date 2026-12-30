@@ -12,6 +12,7 @@ GIB = 1024**3
 class Level(Enum):
     NORMAL = ""
     HIGH = "ALTO"
+    LOW = "POCO"
     CRITICAL = "CRÍTICO"
 
 
@@ -49,7 +50,22 @@ def build(s: Snapshot, u: Umbrales) -> list[Meter]:
         _pct("CPU uso", system.cpu_pct, u.carga_alta),
         _memory("RAM", system.ram_pct, system.ram_used, system.ram_total, u.carga_alta),
     ]
-    return meters + _ollama(s, u) + _apps(s) + _music(s) + _network(s)
+    return meters + _ollama(s, u) + _disk(s, u) + _apps(s) + _music(s) + _network(s)
+
+
+def _disk(s: Snapshot, u: Umbrales) -> list[Meter]:
+    if s.disk.error == DISABLED:
+        return []
+    if s.disk.error:
+        return [_missing("Disco", s.disk.error)]
+    return [
+        Meter(
+            f"Disco {drive.name}",
+            f"{drive.free / GIB:.0f} GB libres de {drive.total / GIB:.0f}",
+            level=Level.LOW if drive.free / GIB < u.disco_libre else Level.NORMAL,
+        )
+        for drive in s.disk.drives
+    ]
 
 
 def _apps(s: Snapshot) -> list[Meter]:

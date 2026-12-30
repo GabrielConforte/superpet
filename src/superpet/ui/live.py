@@ -7,6 +7,7 @@ import traceback
 from PySide6.QtCore import QObject, QThread, Signal
 
 from .. import phrases
+from ..alerts import GrowthWatcher, LowDiskWatcher, SplitModelWatcher
 from ..config import Config
 from ..mood import REACTIONS, HogWatcher, MoodEngine, OfflineWatcher
 from ..ollama_chat import ChatStats
@@ -66,7 +67,11 @@ class Live(QObject):
         self._engine = MoodEngine(config.umbrales, config.capacidades)
         self._offline = OfflineWatcher()
         self._hogs = HogWatcher()
-        self._warning = ""
+        self._split_models = SplitModelWatcher()
+        self._low_disk = LowDiskWatcher()
+        self._growth = GrowthWatcher()
+        self._warnings: list[str] = []  # esperan su turno para decirse
+        self._can = config.capacidades
         self._thresholds = config.umbrales
         self.panel = MetersPanel(config.umbrales)
         self._thread = MonitorThread(config, self)
@@ -84,6 +89,7 @@ class Live(QObject):
 
     def configure(self, config: Config) -> None:
         self._engine.configure(config.umbrales, config.capacidades)
+        self._can = config.capacidades
         self._thresholds = config.umbrales
         self.panel.set_thresholds(config.umbrales)
         self._thread.configure(config)
@@ -128,12 +134,24 @@ class Live(QObject):
         self.panel.show_reading(snapshot, diagnosis)
         if self._offline.update(snapshot.network.online, now):
             self._window.announce_offline()
-        if hog := self._hogs.update(snapshot.apps.apps, self._thresholds, now):
-            self._warning = phrases.hog(hog)
-        # No le pisa la frase a un festejo o a un anuncio: espera a que termine.
-        if self._warning and self._window.shown_mood not in REACTIONS:
-            self._window.say(self._warning)
-            self._warning = ""
+        self._warnings += self._check(snapshot, now)
+        # De a uno, y sin pisar lo que esté diciendo ni un festejo o un anuncio.
+        window = self._window
+        if self._warnings and not window.speaking and window.shown_mood not in REACTIONS:
+            window.say(self._warnings.pop(0))
+
+    def _check(self, s: Snapshot, now: float) -> list[str]:
+        """Los avisos nuevos que haya que dar."""
+        warnings = []
+        if hog := self._hogs.update(s.apps.apps, self._thresholds, now):
+            warnings.append(phrases.hog(hog))
+        if self._can.reaccion_modelo and (split := self._split_models.update(s, now)):
+            warnings.append(phrases.split_model(*split))
+        if drive := self._low_disk.update(s.disk.drives, self._thresholds.disco_libre, now):
+            warnings.append(phrases.low_disk(drive))
+        if self._can.reaccion_crecimiento and (growth := self._growth.update(s, now)):
+            warnings.append(phrases.growth(growth))
+        return warnings
 
     def toggle_panel(self) -> None:
         if self.panel.isVisible():

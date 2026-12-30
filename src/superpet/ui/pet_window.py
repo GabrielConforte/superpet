@@ -180,6 +180,10 @@ class PetWindow(QWidget):
         self._start_animation()
         self.say_phrase(reason)
 
+    @property
+    def speaking(self) -> bool:
+        return bool(self._speech)
+
     def say(self, text: str) -> None:
         if not self._can.globos:
             return

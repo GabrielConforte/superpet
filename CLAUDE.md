@@ -71,6 +71,9 @@ python packaging/build.py              # dist/SuperPet.exe, solo en Windows (ext
 - **Programas que ocupan mucho** (`sensors/apps.py` y `HogWatcher` en `mood.py`): solo es una frase, no
   un estado, y nunca cierra nada. Suma los procesos por nombre, sin la memoria compartida. Ignora a
   Windows (cerrarlos sería un mal consejo) y a Ollama. Se mide cada 10 s porque es lento.
+- **Avisos sueltos** (`alerts.py`, sin Qt): modelo partido entre GPU y RAM, poco disco y programa que
+  crece sin parar. Son frases, no estados; `Live` las encola y las dice de a una. El consumo de VRAM
+  por programa se descartó: en Windows, NVIDIA normalmente no lo informa.
 - **Logros** (`projects.py`, sin Qt): los commits se detectan leyendo `.git/logs/HEAD` de los
   proyectos de la carpeta elegida, sin hooks ni escribir nada. Cuentan commits y fusiones; no
   `amend`, `pull` ni `rebase`. "Cerrar un proyecto" es una opción del menú: no se puede deducir.

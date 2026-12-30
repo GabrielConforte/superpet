@@ -97,6 +97,19 @@ class AppsReading:
 
 
 @dataclass(frozen=True)
+class DriveSpace:
+    name: str
+    free: int  # bytes
+    total: int
+
+
+@dataclass(frozen=True)
+class DiskReading:
+    drives: tuple[DriveSpace, ...] = ()
+    error: str | None = None
+
+
+@dataclass(frozen=True)
 class Snapshot:
     gpu: GpuReading
     system: SystemReading
@@ -106,3 +119,4 @@ class Snapshot:
     music: MusicReading = MusicReading(error=DISABLED)
     network: NetworkReading = NetworkReading(error=DISABLED)
     apps: AppsReading = AppsReading(error=DISABLED)
+    disk: DiskReading = DiskReading(error=DISABLED)

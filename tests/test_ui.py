@@ -5,6 +5,7 @@ from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
 
 from superpet import pets
+from superpet.alerts import GIB
 from superpet.config import Apariencia, Capacidades, Config, General, default_path
 from superpet.mood import HogWatcher, Mood, OfflineWatcher
 from superpet.projects import Commit
@@ -12,9 +13,12 @@ from superpet.sensors import (
     AppsReading,
     AppUsage,
     CpuTempReading,
+    DiskReading,
+    DriveSpace,
     GpuReading,
     MusicReading,
     NetworkReading,
+    OllamaModel,
     OllamaReading,
     Snapshot,
     SystemReading,
@@ -357,5 +361,23 @@ def test_live_warns_about_a_program_after_the_party(window, live, monkeypatch):
     live.on_read(heavy)
     assert "Chrome" not in window._speech
     window._reaction_timer.stop()
+    window._hush()
     live.on_read(heavy)
     assert "Google Chrome está ocupando el 80 % de la RAM" in window._speech
+
+
+def test_live_says_the_warnings_one_at_a_time(window, live):
+    model = OllamaModel("llama3:latest", 10 * GIB, 7 * GIB)
+    reading = replace(
+        HOT,
+        ollama=OllamaReading((model,)),
+        disk=DiskReading((DriveSpace("C:", 9 * GIB, 500 * GIB),)),
+    )
+    said = []
+    for _ in range(4):
+        live.on_read(reading)
+        said.append(window._speech)
+        live.on_read(reading)
+        assert window._speech == said[-1]  # no se pisan
+        window._hush()
+    assert "30 % de llama3" in said[1] and "Quedan 9 GB en C:" in said[2] and said[3] == ""

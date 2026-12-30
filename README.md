@@ -89,6 +89,16 @@ Windows ni a Ollama.
 
 Los límites están en *Panel de control > Umbrales*, y se apaga en *Capacidades > Programas*.
 
+## Otros avisos
+
+- **Modelo que no entra en la GPU:** dice qué parte quedó en la RAM, que es lo que lo hace lento. Una
+  vez por día por modelo.
+- **Poco espacio en disco:** cuando quedan menos de 15 GB en un disco interno.
+- **Programa que crece sin parar:** si en media hora o más su memoria se duplicó, subió al menos
+  1,5 GB y nunca bajó.
+
+Se apagan en *Panel de control > Capacidades*; el espacio en disco se ajusta en *Umbrales*.
+
 ## Festejos
 
 En *Panel de control > Capacidades* elegí la carpeta donde tenés tus proyectos con Git: la mascota

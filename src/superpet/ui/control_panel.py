@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
+    QScrollArea,
     QSlider,
     QSpinBox,
     QTabWidget,
@@ -49,7 +50,7 @@ class ControlPanel(QWidget):
         self.tabs = tabs = QTabWidget()
         tabs.addTab(self.appearance, "Apariencia")
         tabs.addTab(self.animations, "Animaciones")
-        tabs.addTab(self.abilities, "Capacidades")
+        tabs.addTab(_scrollable(self.abilities), "Capacidades")
         tabs.addTab(self.thresholds, "Umbrales")
         tabs.addTab(self.chat, "Chat")
         # Lo escrito a último momento pertenece a la mascota actual: se guarda antes de que en
@@ -72,6 +73,14 @@ class ControlPanel(QWidget):
     def closeEvent(self, event) -> None:
         self.animations.save_pending()
         super().closeEvent(event)
+
+
+def _scrollable(tab: QWidget) -> QScrollArea:
+    """Para que el panel entre en pantallas chicas."""
+    area = QScrollArea(widgetResizable=True)
+    area.setFrameShape(QScrollArea.Shape.NoFrame)
+    area.setWidget(tab)
+    return area
 
 
 class AppearanceTab(QWidget):
@@ -380,6 +389,7 @@ _ABILITIES = (
             ("vigilar_musica", "Música: se pone auriculares cuando suena algo"),
             ("vigilar_internet", "Internet: avisa si te quedaste sin conexión"),
             ("vigilar_programas", "Programas: avisa si uno ocupa demasiada RAM o CPU"),
+            ("vigilar_disco", "Disco: avisa si queda poco espacio"),
         ),
     ),
     (
@@ -391,6 +401,8 @@ _ABILITIES = (
             ("reaccion_corte", "Respuesta del chat cortada por el límite"),
             ("reaccion_pensar", "El modelo está generando"),
             ("reaccion_dormir", "Ollama apagado o sin modelo"),
+            ("reaccion_modelo", "Un modelo que no entra entero en la GPU"),
+            ("reaccion_crecimiento", "Un programa que ocupa cada vez más RAM"),
             ("reaccion_logros", "Commits en tus proyectos (elegí la carpeta abajo)"),
             ("caricias", "Caricias con el mouse"),
         ),
@@ -490,6 +502,7 @@ class ThresholdsTab(QWidget):
         ("CPU alta durante", " s", "cpu_sostenida_segundos", None),
         ("RAM de un solo programa", " %", "programa_ram", None),
         ("CPU de un solo programa", " %", "programa_cpu", None),
+        ("Espacio libre en disco", " GB", "disco_libre", None),
     )
 
     def __init__(self, settings: Settings):
@@ -521,8 +534,8 @@ class ThresholdsTab(QWidget):
     def _show(self, current) -> None:
         values = current.umbrales
         for _, unit, high, critical in self._ROWS:
-            top = {" °C": 120, " %": 100, " s": 600}[unit]
-            low = 0 if unit == " s" else 1
+            top = {" °C": 120, " %": 100, " s": 600, " GB": 2000}[unit]
+            low = 0 if unit in (" s", " GB") else 1
             # Cada límite depende del otro: así el aviso siempre queda por debajo del crítico.
             if critical is None:
                 self._set(high, low, top, getattr(values, high))

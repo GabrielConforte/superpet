@@ -8,7 +8,12 @@ from ..meters import Level, build
 from ..mood import Diagnosis
 from ..sensors import Snapshot
 
-_COLORS = {Level.NORMAL: "#5cc8ff", Level.HIGH: "#ffc53d", Level.CRITICAL: "#ff5b4a"}
+_COLORS = {
+    Level.NORMAL: "#5cc8ff",
+    Level.HIGH: "#ffc53d",
+    Level.LOW: "#ffc53d",
+    Level.CRITICAL: "#ff5b4a",
+}
 _STYLE = """
 QWidget { background: #17303c; color: #f2f7f9; font-size: 14px; }
 QLabel#title { font-size: 17px; font-weight: bold; }
