@@ -39,7 +39,8 @@ posicion = ""              # "x,y"; se guarda sola al mover la mascota
 vigilar_gpu = true
 vigilar_cpu_temp = true
 vigilar_ollama = true
-vigilar_musica = true      # si hay algo sonando; no escucha el audio ni mira qué es
+vigilar_musica = true      # si hay algo sonando; no escucha el audio
+vigilar_internet = true    # si la PC está sin internet; se lo pregunta a Windows
 reaccion_calor = true
 reaccion_sobrecarga = true
 reaccion_contexto = true
@@ -50,6 +51,7 @@ reaccion_logros = true     # commits y proyectos terminados
 caricias = true
 frases_contexto = true     # false: solo las frases fijas de la mascota
 globos = true
+letrero_musica = true      # el nombre de la canción, debajo de la mascota
 siempre_visible = true
 
 [chat]

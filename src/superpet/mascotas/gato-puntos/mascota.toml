@@ -24,6 +24,13 @@ frase = "¡Temazo! Subile."
 al_azar = 2
 acentos = { "♪" = "#fcee0a", "♫" = "#7dffcb" }
 
+[estados.offline]
+color = "#b6ff5c"
+neon = "#00c2a8"
+ms = 600
+frase = "Mejor offline, ¿eh?"
+acentos = { w = "#9fb3c8", i = "#9fb3c8", f = "#9fb3c8", x = "#ff3b30" }
+
 [estados.pensando]
 color = "#5cf6ff"
 neon = "#3d7bff"

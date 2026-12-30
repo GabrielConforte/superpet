@@ -1,12 +1,13 @@
 import pytest
 
 from superpet.config import Capacidades, Umbrales
-from superpet.mood import Mood, MoodEngine
+from superpet.mood import Mood, MoodEngine, OfflineWatcher
 from superpet.sensors import (
     DISABLED,
     CpuTempReading,
     GpuReading,
     MusicReading,
+    NetworkReading,
     OllamaModel,
     OllamaReading,
     RunnerReading,
@@ -27,6 +28,7 @@ def snap(
     generating=False,
     context=10,
     playing=None,
+    online=None,
 ):
     return Snapshot(
         GpuReading("RTX", gpu, 0, vram, 100),
@@ -35,6 +37,7 @@ def snap(
         ollama,
         RunnerReading(generating, context, 100),
         MusicReading(playing),
+        NetworkReading(online),
     )
 
 
@@ -152,3 +155,17 @@ def test_music_off_is_immediate():
 def test_labels():
     assert Mood.NORMAL_MUSIC.label == "Normal (música)"
     assert Mood.HOT_CRITICAL.label == "Acalorada (crítica)"
+
+
+def test_offline_is_announced_once_per_outage():
+    watcher = OfflineWatcher()
+    readings = (
+        (0, False), (3, True),  # microcorte
+        (4, False), (8, False), (9, False), (60, False), (61, None), (62, False), (90, False),
+        (91, True), (92, False), (97, False),
+    )  # fmt: skip
+    assert [now for now, online in readings if watcher.update(online, now)] == [9, 97]
+
+
+def test_offline_does_not_change_the_mood(engine):
+    assert engine.update(snap(online=False), 100).mood is Mood.NORMAL

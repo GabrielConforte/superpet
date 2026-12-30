@@ -48,7 +48,8 @@ class Speaker(QObject):
     @property
     def _calm(self) -> bool:
         window = self._window
-        return window.mood in phrases.CALM and window.shown_mood is not Mood.CONTENT_CRITICAL
+        announcing = window.shown_mood in (Mood.CONTENT_CRITICAL, Mood.OFFLINE)
+        return window.mood in phrases.CALM and not announcing
 
     def observe(self, snapshot: Snapshot) -> Snapshot:
         """Recuerda la lectura y le quita la actividad que causa la propia mascota: si no,

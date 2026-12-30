@@ -20,6 +20,13 @@ ms = 450
 frase = "¡Temazo! Subile."
 acentos = { "♪" = "#fcee0a", "♫" = "#7dffcb", d = "#fcee0a", b = "#fcee0a" }
 
+[estados.offline]
+color = "#b6ff5c"
+neon = "#00c2a8"
+ms = 600
+frase = "Mejor offline, ¿eh?"
+acentos = { w = "#9fb3c8", i = "#9fb3c8", f = "#9fb3c8", x = "#ff3b30" }
+
 [estados.pensando]
 color = "#5cf6ff"
 neon = "#6fa5ff"

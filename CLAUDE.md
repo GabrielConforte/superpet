@@ -58,8 +58,14 @@ python packaging/build.py              # dist/SuperPet.exe, solo en Windows (ext
   música, dormida, normal. "Contenta" es la reacción
   momentánea a una caricia, y "contenta (crítica)" el festejo de un logro (7 s, encima de todo).
 - **Música** (`sensors/music.py`): se lee de los controles multimedia de Windows (paquetes `winrt-*`,
-  solo en Windows), no del audio; nunca se lee el título. Se ignora lo declarado como video. La
+  solo en Windows), no del audio. El título se pide solo
+  si el letrero está activado, y no se guarda, no va al registro ni al modelo. Se ignora lo declarado como video. La
   música le gana a "dormida": si no, casi no se vería, porque sin modelo cargado siempre duerme.
+- **Letrero LED** (`ui/led_sign.py`): va debajo del cuerpo. La ventana reserva su lugar aunque no suene
+  nada, para que la mascota no salte.
+- **Offline** (`sensors/network.py`): se lo pregunta a Windows; SuperPet no hace ninguna conexión para
+  comprobarlo. Es un anuncio de 8 s con cartel, una vez por
+  corte, y después sigue el estado activo (pedido del usuario). Cara `¬.¬` propuesta, sin confirmar por el usuario.
 - **Logros** (`projects.py`, sin Qt): los commits se detectan leyendo `.git/logs/HEAD` de los
   proyectos de la carpeta elegida, sin hooks ni escribir nada. Cuentan commits y fusiones; no
   `amend`, `pull` ni `rebase`. "Cerrar un proyecto" es una opción del menú: no se puede deducir.

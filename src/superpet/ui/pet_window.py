@@ -11,6 +11,7 @@ from ..config import Apariencia, Capacidades
 from ..mood import REACTIONS, Mood
 from ..pets import Animation, Pet
 from .animation import OUTLINE, PetRenderer, Player
+from .led_sign import LedSign
 from .strokes import StrokeDetector
 
 MARGIN = 8
@@ -20,6 +21,8 @@ SPEECH_MS_PER_CHAR = 70  # las frases largas necesitan más tiempo de lectura
 SPEECH_SIZES = (14, 13, 12, 11, 10)
 PETTED_MS = 2500
 CELEBRATION_MS = 7000
+OFFLINE_MS = 8000
+SIGN_GAP = 3
 
 
 class PetWindow(QWidget):
@@ -61,6 +64,9 @@ class PetWindow(QWidget):
         self._speech_timer = QTimer(self, singleShot=True, timeout=self._hush)
         self._reaction = Mood.CONTENT
         self._reaction_timer = QTimer(self, singleShot=True, timeout=self._start_animation)
+        self._song = ""
+        self._sign = LedSign(self)
+        self._sign.changed.connect(self.update)
         self._player = Player(self)
         self._player.frame_changed.connect(self.update)
 
@@ -81,7 +87,9 @@ class PetWindow(QWidget):
         self._look, self._can = look, abilities
         if look.tamano != old_look.tamano:
             self._renderer.set_font_size(look.tamano)
+        if look.tamano != old_look.tamano or _uses_sign(abilities) != _uses_sign(old_abilities):
             self._fit()
+        self._update_sign()
         if look.velocidad != old_look.velocidad:
             self._player.speed = look.velocidad
         if not abilities.globos:
@@ -99,9 +107,15 @@ class PetWindow(QWidget):
     def _fit(self) -> None:
         """Ajusta la ventana al tamaño de la mascota sin moverla de donde está apoyada."""
         size, old = self._renderer.size, self.geometry()
+        self._sign.set_font_size(self._look.tamano)
+        # El letrero va pegado al cuerpo: usa el lugar libre de abajo y, si falta, se agrega.
+        # Se reserva aunque no suene nada, para que la mascota no salte al empezar la música.
+        self._sign_drop = self._renderer.free_below(Mood.NORMAL_MUSIC)
+        needed = self._sign.height + SIGN_GAP if _uses_sign(self._can) else 0
+        self._sign_room = max(0, needed - self._sign_drop)
         self.setFixedSize(
             max(MIN_WIDTH, round(size.width() + 2 * MARGIN)),
-            round(size.height() + self._speech_h + 2 * MARGIN),
+            round(size.height() + self._sign_room + self._speech_h + 2 * MARGIN),
         )
         if self.isVisible():
             bottom = old.y() + old.height() - self.height()
@@ -132,15 +146,33 @@ class PetWindow(QWidget):
             self._start_animation()
             self.say_phrase()
 
+    def set_song(self, song: str) -> None:
+        """Lo que muestra el letrero mientras suena música; vacío, no hay letrero."""
+        self._song = song
+        self._update_sign()
+
+    def _update_sign(self) -> None:
+        text = ""
+        if self.shown_mood is Mood.OFFLINE:
+            text = "SIN INTERNET"
+        elif self.shown_mood is Mood.CONTENT_CRITICAL:
+            pass  # sus papelitos usan ese lugar
+        elif self._mood is Mood.NORMAL_MUSIC and self._can.letrero_musica:
+            text = self._song
+        self._sign.show_text(text)
+
     def pet_it(self) -> None:
-        if self.shown_mood is Mood.CONTENT_CRITICAL:
-            return  # no le corta el festejo
+        if self.shown_mood in (Mood.CONTENT_CRITICAL, Mood.OFFLINE):
+            return  # no le corta el festejo ni el anuncio
         self._react(Mood.CONTENT, PETTED_MS)
         self.petted.emit()
 
     def celebrate(self, achievement: str) -> None:
         """`achievement`: qué se festeja, para contarlo en el globo."""
         self._react(Mood.CONTENT_CRITICAL, CELEBRATION_MS, achievement)
+
+    def announce_offline(self) -> None:
+        self._react(Mood.OFFLINE, OFFLINE_MS, "Sin internet")
 
     def _react(self, mood: Mood, ms: int, reason: str = "") -> None:
         self._reaction = mood
@@ -179,6 +211,7 @@ class PetWindow(QWidget):
 
     def _start_animation(self) -> None:
         self._player.play(self._renderer.clip(self.shown_mood), self._look.velocidad)
+        self._update_sign()
         self.update()
 
     def _hush(self) -> None:
@@ -199,8 +232,13 @@ class PetWindow(QWidget):
         if self._speech:
             self._paint_speech(painter)
         if self._player.frame is not None:
-            body = self._body_rect().adjusted(MARGIN, 0, -MARGIN, -MARGIN)
+            body = self._body_rect().adjusted(MARGIN, 0, -MARGIN, -MARGIN - self._sign_room)
             self._renderer.paint(painter, body, self.shown_mood, self._player.frame)
+        self._sign.set_running(bool(self._sign.text))
+        if self._sign.text:
+            top = self.height() - MARGIN - self._sign_room - self._sign_drop + SIGN_GAP
+            area = QRectF(MARGIN, top, self.width() - 2 * MARGIN, self._sign.height)
+            self._sign.paint(painter, area)
 
     def _body_rect(self) -> QRectF:
         top = MARGIN + self._speech_h
@@ -269,6 +307,7 @@ class PetWindow(QWidget):
 
     def hideEvent(self, event) -> None:
         super().hideEvent(event)
+        self._sign.set_running(False)  # se reanuda al volver a dibujarse
         self.shown_changed.emit(False)
 
     def closeEvent(self, event) -> None:
@@ -295,3 +334,7 @@ class PetWindow(QWidget):
         x = max(area.left(), min(position.x(), area.right() - self.width() + 1))
         y = max(area.top(), min(position.y(), area.bottom() - self.height() + 1))
         return QPoint(x, y)
+
+
+def _uses_sign(abilities: Capacidades) -> bool:
+    return abilities.letrero_musica or abilities.vigilar_internet

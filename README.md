@@ -60,6 +60,7 @@ Capacidades*.
 | Dormida | Ollama apagado o sin modelo cargado |
 | Normal | Todo en orden |
 | Normal (música) | Hay algo sonando: se pone auriculares |
+| Offline | La PC se quedó sin internet: lo anuncia unos segundos con un cartel |
 | Contenta | Al acariciarla |
 | Contenta (crítica) | Hiciste un commit o terminaste un proyecto |
 
@@ -71,12 +72,13 @@ Para ver todas las animaciones sin esperar a que pasen:
 
 ## Música
 
-Cuando suena algo en tu PC, la mascota se pone auriculares. Usa lo mismo que los controles
-multimedia de Windows: sirve con Spotify, el navegador y casi cualquier reproductor. No escucha el
-audio ni mira qué canción es. Un video del navegador también cuenta, porque los navegadores suelen
-presentarlo como música.
+Cuando suena algo en tu PC, la mascota se pone auriculares y un letrero LED muestra la canción y el
+artista. Usa lo mismo que los controles multimedia de Windows: sirve con Spotify, el navegador y casi
+cualquier reproductor. No escucha el audio, y el título solo se muestra: no se guarda ni se le pasa
+al modelo. Un video del navegador también cuenta, porque los navegadores suelen presentarlo como
+música.
 
-Se apaga en *Panel de control > Capacidades > Música*.
+En *Panel de control > Capacidades* se apaga todo (*Música*) o solo el letrero (*Letrero LED*).
 
 ## Festejos
 
@@ -94,6 +96,7 @@ SuperPet solo habla con programas de tu misma PC: Ollama y, si lo usás, LibreHa
   intente salir de tu PC.
 - No muestra los modelos "en la nube" de Ollama, porque con ellos el chat se enviaría a internet.
 - No tiene telemetría ni busca actualizaciones.
+- Para saber si la PC está sin internet se lo pregunta a Windows, sin conectarse a nada.
 
 Ollama es un programa aparte y tiene sus propias conexiones. Para apagar sus funciones en la nube,
 poné `"disable_ollama_cloud": true` en `server.json`, dentro de la carpeta `.ollama` de tu usuario,

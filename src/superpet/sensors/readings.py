@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 # Valor de `error` cuando el usuario apagó el sensor: no se muestra ni cuenta como falla.
 DISABLED = "desactivado"
+MISSING_COMPONENT = "falta un componente: volvé a instalar SuperPet"
 
 
 @dataclass(frozen=True)
@@ -72,6 +73,13 @@ class RunnerReading:
 @dataclass(frozen=True)
 class MusicReading:
     playing: bool | None = None
+    song: str | None = None  # solo con el letrero activado
+    error: str | None = None
+
+
+@dataclass(frozen=True)
+class NetworkReading:
+    online: bool | None = None
     error: str | None = None
 
 
@@ -83,3 +91,4 @@ class Snapshot:
     ollama: OllamaReading
     runner: RunnerReading = RunnerReading()
     music: MusicReading = MusicReading(error=DISABLED)
+    network: NetworkReading = NetworkReading(error=DISABLED)

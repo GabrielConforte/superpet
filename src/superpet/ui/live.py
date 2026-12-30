@@ -8,7 +8,7 @@ from PySide6.QtCore import QObject, QThread, Signal
 
 from .. import phrases
 from ..config import Config
-from ..mood import MoodEngine
+from ..mood import MoodEngine, OfflineWatcher
 from ..ollama_chat import ChatStats
 from ..projects import Commit, CommitWatcher
 from ..sensors import Monitor, Snapshot
@@ -64,6 +64,7 @@ class Live(QObject):
         self._last: Snapshot | None = None
         self._window = window
         self._engine = MoodEngine(config.umbrales, config.capacidades)
+        self._offline = OfflineWatcher()
         self.panel = MetersPanel(config.umbrales)
         self._thread = MonitorThread(config, self)
         self._thread.read.connect(self.on_read)
@@ -115,9 +116,14 @@ class Live(QObject):
     def on_read(self, snapshot: Snapshot) -> None:
         self._last = snapshot = self.speaker.observe(snapshot)
         self.chat.on_snapshot(snapshot)
-        diagnosis = self._engine.update(snapshot, time.monotonic())
+        now = time.monotonic()
+        diagnosis = self._engine.update(snapshot, now)
+        if not snapshot.music.playing or snapshot.music.song:
+            self._window.set_song(snapshot.music.song or "")
         self._window.set_mood(diagnosis.mood, diagnosis.reason)
         self.panel.show_reading(snapshot, diagnosis)
+        if self._offline.update(snapshot.network.online, now):
+            self._window.announce_offline()
 
     def toggle_panel(self) -> None:
         if self.panel.isVisible():

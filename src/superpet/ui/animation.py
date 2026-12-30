@@ -165,6 +165,11 @@ class PetRenderer:
     def size(self) -> QSizeF:
         return QSizeF(self._pet.columns * self._cell_w, self._pet.rows * self._cell_h)
 
+    def free_below(self, mood: Mood) -> float:
+        """Alto que queda libre debajo del cuerpo, en píxeles."""
+        animation = self._pet.animations[mood]
+        return 0 if animation.images else _body_rows(animation)[1] * self._cell_h
+
     def clip(self, mood: Mood) -> Clip:
         if mood not in self._clips:
             self._clips[mood] = self._load(self._pet.animations[mood])

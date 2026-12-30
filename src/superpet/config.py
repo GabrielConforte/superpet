@@ -76,6 +76,7 @@ class Capacidades:
     vigilar_cpu_temp: bool = True
     vigilar_ollama: bool = True
     vigilar_musica: bool = True
+    vigilar_internet: bool = True
     reaccion_calor: bool = True
     reaccion_sobrecarga: bool = True
     reaccion_contexto: bool = True
@@ -86,6 +87,7 @@ class Capacidades:
     caricias: bool = True
     frases_contexto: bool = True
     globos: bool = True
+    letrero_musica: bool = True
     siempre_visible: bool = True
 
 

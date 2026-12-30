@@ -80,6 +80,14 @@ def _options(
     if not reason:
         return ()
     match mood:
+        case Mood.NORMAL_MUSIC:
+            return ("¡Temazo! Subile.", "Esta me gusta.", "Dale, que la bailo.")
+        case Mood.OFFLINE:
+            return (
+                "Mejor offline, ¿eh?",
+                "Sin internet. Mejor así, ¿eh?",
+                "Se cortó internet. Yo ni me enteré.",
+            )
         case Mood.CONTENT_CRITICAL:
             return (f"¡{reason}! ¡Eso es!", f"¡{reason}! ¡Qué nivel!", f"¡{reason}! ¡A festejar!")
         case Mood.HOT:

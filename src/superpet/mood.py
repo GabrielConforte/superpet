@@ -12,6 +12,7 @@ class Mood(StrEnum):
 
     NORMAL = "normal"
     NORMAL_MUSIC = "normal_musica"
+    OFFLINE = "offline"  # anuncio: la PC se quedó sin internet
     THINKING = "pensando"
     ASLEEP = "dormida"
     OUT_OF_BREATH = "sin_aliento"
@@ -30,7 +31,7 @@ class Mood(StrEnum):
 
 
 # Reacciones momentáneas: se muestran encima del estado de fondo.
-REACTIONS = (Mood.CONTENT, Mood.CONTENT_CRITICAL)
+REACTIONS = (Mood.OFFLINE, Mood.CONTENT, Mood.CONTENT_CRITICAL)
 
 
 @dataclass(frozen=True)
@@ -125,7 +126,7 @@ class MoodEngine:
             )
             # Antes que dormida: mientras carga el modelo, Ollama todavía no lo lista.
             or first(can.reaccion_pensar, Mood.THINKING, (self._chatting, ""))
-            # También antes que dormida: con música no se duerme aunque Ollama esté apagado.
+            # También antes que dormida: con Ollama apagado, si no, no se vería nunca.
             or first(
                 can.vigilar_musica and not (can.reaccion_pensar and generating),
                 Mood.NORMAL_MUSIC,
@@ -163,3 +164,27 @@ class MoodEngine:
         if self._cpu_busy_since is None:
             self._cpu_busy_since = now
         return now - self._cpu_busy_since >= self._t.cpu_sostenida_segundos
+
+
+class OfflineWatcher:
+    """Avisa una sola vez por cada corte de internet."""
+
+    SECONDS = 5  # tiene que sostenerse, para ignorar los microcortes
+
+    def __init__(self):
+        self._since: float | None = None
+        self._announced = False
+
+    def update(self, online: bool | None, now: float) -> bool:
+        """`now`: segundos de un reloj monótono. True cuando hay que anunciarlo."""
+        if online is not False:
+            self._since = None
+            if online:  # si no se sabe, no cuenta como que volvió
+                self._announced = False
+            return False
+        if self._since is None:
+            self._since = now
+        if self._announced or now - self._since < self.SECONDS:
+            return False
+        self._announced = True
+        return True

@@ -23,7 +23,7 @@ class Type(enum.IntEnum):
 @pytest.fixture
 def windows(monkeypatch):
     """Los controles multimedia de Windows, simulados. `sessions` es lo que hay abierto."""
-    fake = SimpleNamespace(sessions=[], requests=0, fail=False)
+    fake = SimpleNamespace(sessions=[], requests=0, fail=False, properties=None)
 
     class Manager:
         @staticmethod
@@ -37,7 +37,10 @@ def windows(monkeypatch):
             return [
                 SimpleNamespace(
                     get_playback_info=lambda info=info: info
-                    and SimpleNamespace(playback_status=info[0], playback_type=info[1])
+                    and SimpleNamespace(playback_status=info[0], playback_type=info[1]),
+                    try_get_media_properties_async=lambda: SimpleNamespace(
+                        wait=lambda seconds: None, get_results=lambda: fake.properties
+                    ),
                 )
                 for info in fake.sessions
             ]
@@ -113,3 +116,26 @@ def test_can_be_turned_off(monkeypatch):
 def test_real_windows():
     reading = MusicSensor().read()
     assert reading.error is None and reading.playing in (True, False)
+
+
+@pytest.mark.parametrize(
+    ("title", "artist", "song"),
+    [
+        ("Persiana Americana", "Soda Stereo", "Persiana Americana – Soda Stereo"),
+        ("Un\n<b>tema</b>\u202e", "", "Un <b>tema</b>"),
+        ("", "Alguien", None),
+        (None, None, None),
+        ("a" * 300, "b", "a" * 120),
+    ],
+)
+def test_song(windows, title, artist, song):
+    windows.sessions = [(Status.PLAYING, Type.MUSIC)]
+    windows.properties = SimpleNamespace(title=title, artist=artist)
+    assert MusicSensor().read(with_song=True).song == song
+    assert MusicSensor().read().song is None  # con el letrero apagado no se pide
+
+
+def test_song_that_cannot_be_read_still_counts_as_music(windows):
+    windows.sessions = [(Status.PLAYING, Type.MUSIC)]
+    reading = MusicSensor().read(with_song=True)
+    assert reading.playing and reading.song is None and reading.error is None

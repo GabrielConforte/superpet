@@ -8,6 +8,7 @@ from ..mood import Mood
 from .pet_window import PetWindow
 
 STEP_MS = 5000
+SONG = "Canción de ejemplo – Tu artista preferido"
 
 
 class Demo(QObject):
@@ -28,6 +29,7 @@ class Demo(QObject):
             action.setCheckable(True)
             group.addAction(action)
         window.add_menu(menu)
+        window.set_song(SONG)
         window.clicked.connect(window.say_phrase)
 
     def start(self) -> None:

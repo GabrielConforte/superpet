@@ -1,14 +1,18 @@
+from dataclasses import replace
+
 import pytest
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtTest import QTest
 
 from superpet import pets
-from superpet.config import Config, General, default_path
-from superpet.mood import Mood
+from superpet.config import Apariencia, Capacidades, Config, General, default_path
+from superpet.mood import Mood, OfflineWatcher
 from superpet.projects import Commit
 from superpet.sensors import (
     CpuTempReading,
     GpuReading,
+    MusicReading,
+    NetworkReading,
     OllamaReading,
     Snapshot,
     SystemReading,
@@ -17,6 +21,7 @@ from superpet.ui import animation, pet_window
 from superpet.ui import live as live_module
 from superpet.ui.animation import GLITCH_MS, Glitched, PetRenderer, Player, Step
 from superpet.ui.demo import Demo
+from superpet.ui.led_sign import GAP, START_STEPS
 from superpet.ui.settings import Settings
 from superpet.ui.strokes import StrokeDetector
 
@@ -262,3 +267,82 @@ def test_commit_and_finished_project_are_celebrated(window, live):
     assert "Commit en tienda: «Agrega pagos»" in window._speech
     next(a for a in window.menu.actions() if "Terminé" in a.text()).trigger()
     assert "Proyecto terminado" in window._speech
+
+
+def lit(window):
+    """Luces encendidas del letrero, por su color."""
+    image = window.grab().toImage()
+    return sum(
+        image.pixelColor(x, y).name() == "#fcee0a"
+        for x in range(image.width())
+        for y in range(image.height() - 60, image.height())
+    )
+
+
+def test_sign_shows_only_with_music(window):
+    window.set_song("Ñandú")
+    assert window._sign.text == "" and lit(window) == 0
+    window.set_mood(Mood.NORMAL_MUSIC)
+    assert lit(window) > 50 and window._sign._timer.isActive()
+    window.celebrate("x")
+    assert window._sign.text == ""
+    window._reaction_timer.stop()
+    window.configure(Apariencia(), Capacidades())
+    assert window._sign.text == "Ñandú"
+    window.configure(Apariencia(), Capacidades(letrero_musica=False))
+    assert window._sign.text == "" and lit(window) == 0 and not window._sign._timer.isActive()
+
+
+def test_offline_is_an_announcement(window, monkeypatch):
+    monkeypatch.setattr(pet_window, "OFFLINE_MS", 40)
+    window.set_song("Tema")
+    window.set_mood(Mood.NORMAL_MUSIC)
+    window.announce_offline()
+    window.pet_it()
+    assert window.shown_mood == Mood.OFFLINE and window._sign.text == "SIN INTERNET"
+    assert "offline" in window._speech
+    QTest.qWait(90)
+    assert window.shown_mood == Mood.NORMAL_MUSIC and window._sign.text == "Tema"
+
+
+def test_live_announces_the_outage(window, live, monkeypatch):
+    monkeypatch.setattr(OfflineWatcher, "SECONDS", 0)
+    offline = replace(HOT, network=NetworkReading(False))
+    live.on_read(offline)
+    assert window.shown_mood == Mood.OFFLINE and window.mood == Mood.HOT
+    window._reaction_timer.stop()
+    live.on_read(offline)
+    assert window.shown_mood == Mood.HOT  # no lo repite
+
+
+def test_sign_scrolls_only_if_the_text_does_not_fit(window):
+    window.set_mood(Mood.NORMAL_MUSIC)
+    sign = window._sign
+    window.set_song("Corto")
+    window.grab()
+    sign._step = 500
+    assert sign.offset == 0
+    window.set_song("Un título bastante más largo que el letrero")
+    window.grab()
+    assert sign.offset == 0
+    sign._step = START_STEPS + 7
+    assert sign.offset == 7
+    sign._step = START_STEPS + sign._lights.width() + GAP
+    assert sign.offset == 0  # dio la vuelta
+
+
+@pytest.mark.parametrize("name", ["gato-ascii", "gato-puntos"])
+@pytest.mark.parametrize("size", [8, 20, 60])
+def test_sign_fits_in_the_window(window, name, size):
+    window.configure(Apariencia(tamano=size), Capacidades())
+    window.set_pet(pets.load(pets.BUILTIN_DIR / name))
+    top = window.height() - pet_window.MARGIN - window._sign_room - window._sign_drop
+    assert top + pet_window.SIGN_GAP + window._sign.height <= window.height()
+
+
+def test_sign_keeps_the_song_if_it_cannot_be_read(window, live):
+    calm = replace(HOT, gpu=GpuReading(error="x"))
+    live.on_read(replace(calm, music=MusicReading(True, "Tema")))
+    assert window._sign.text == "Tema"
+    live.on_read(replace(calm, music=MusicReading(True)))  # no se pudo leer: queda el anterior
+    assert window._sign.text == "Tema"

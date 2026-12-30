@@ -378,6 +378,7 @@ _ABILITIES = (
             ("vigilar_cpu_temp", "Temperatura de la CPU (con LibreHardwareMonitor)"),
             ("vigilar_ollama", "Ollama: modelos, actividad y contexto"),
             ("vigilar_musica", "Música: se pone auriculares cuando suena algo"),
+            ("vigilar_internet", "Internet: avisa si te quedaste sin conexión"),
         ),
     ),
     (
@@ -397,6 +398,7 @@ _ABILITIES = (
         "Cómo se muestra",
         (
             ("globos", "Habla con globos de texto"),
+            ("letrero_musica", "Letrero LED con el nombre de la canción"),
             ("frases_contexto", "Habla de lo que está pasando, con ayuda del modelo del chat"),
             ("siempre_visible", "Siempre por encima de las otras ventanas"),
         ),

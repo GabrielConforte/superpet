@@ -49,7 +49,7 @@ def build(s: Snapshot, u: Umbrales) -> list[Meter]:
         _pct("CPU uso", system.cpu_pct, u.carga_alta),
         _memory("RAM", system.ram_pct, system.ram_used, system.ram_total, u.carga_alta),
     ]
-    return meters + _ollama(s, u) + _music(s)
+    return meters + _ollama(s, u) + _music(s) + _network(s)
 
 
 def _music(s: Snapshot) -> list[Meter]:
@@ -57,7 +57,17 @@ def _music(s: Snapshot) -> list[Meter]:
         return []
     if s.music.playing is None:
         return [_missing("Música", s.music.error)]
-    return [Meter("Música", "sonando" if s.music.playing else "en silencio")]
+    if not s.music.playing:
+        return [Meter("Música", "en silencio")]
+    return [Meter("Música", f"sonando: {s.music.song}" if s.music.song else "sonando")]
+
+
+def _network(s: Snapshot) -> list[Meter]:
+    if s.network.error == DISABLED:
+        return []
+    if s.network.online is None:
+        return [_missing("Internet", s.network.error)]
+    return [Meter("Internet", "con conexión" if s.network.online else "sin conexión")]
 
 
 def _ollama(s: Snapshot, u: Umbrales) -> list[Meter]:
