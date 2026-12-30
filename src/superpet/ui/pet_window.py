@@ -36,7 +36,7 @@ class PetWindow(QWidget):
         self.setCursor(Qt.CursorShape.OpenHandCursor)
 
         self._pet = pet
-        self._mood = Mood.CONTENT
+        self._mood = Mood.NORMAL
         self._reason = ""
         self._frame = 0
         self._speech = ""
@@ -79,7 +79,7 @@ class PetWindow(QWidget):
 
     @property
     def shown_mood(self) -> Mood:
-        return Mood.PETTED if self._petted_timer.isActive() else self._mood
+        return Mood.CONTENT if self._petted_timer.isActive() else self._mood
 
     def set_mood(self, mood: Mood, reason: str = "") -> None:
         """`reason`: el dato que explica el estado; se suma a la frase de la mascota."""
@@ -102,7 +102,7 @@ class PetWindow(QWidget):
         self.update()
 
     def say_phrase(self) -> None:
-        reason = "" if self.shown_mood is Mood.PETTED else self._reason
+        reason = "" if self.shown_mood is Mood.CONTENT else self._reason
         self.say("\n".join(filter(None, (self._animation.phrase, reason))))
 
     def add_action(self, text: str, callback) -> None:

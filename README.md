@@ -42,7 +42,8 @@ py -m venv .venv
 | Molesta | Contexto usado al 80 % (crítica: 95 %) |
 | Pensando | El modelo está generando |
 | Dormida | Ollama apagado o sin modelo cargado |
-| Contenta | Todo normal |
+| Normal | Todo en orden |
+| Contenta | Al acariciarla |
 
 Para ver todas las animaciones sin esperar a que pasen:
 

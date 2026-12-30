@@ -10,7 +10,7 @@ from .sensors import Snapshot
 class Mood(StrEnum):
     """El valor es el nombre del archivo de animación y de la sección en mascota.toml."""
 
-    CONTENT = "contenta"
+    NORMAL = "normal"
     THINKING = "pensando"
     ASLEEP = "dormida"
     OUT_OF_BREATH = "sin_aliento"
@@ -19,7 +19,7 @@ class Mood(StrEnum):
     HOT = "acalorada"
     HOT_CRITICAL = "acalorada_critica"
     OVERWHELMED = "agobiada"
-    PETTED = "acariciada"
+    CONTENT = "contenta"  # reacción a una caricia
 
     @property
     def label(self) -> str:
@@ -84,7 +84,7 @@ class MoodEngine:
                 (not s.ollama.models, "Sin modelo cargado"),
             )
             or first(Mood.THINKING, (s.runner.generating is True, ""))
-            or Diagnosis(Mood.CONTENT)
+            or Diagnosis(Mood.NORMAL)
         )
 
     def _over(self, key: str, value: float | None, threshold: float) -> bool:

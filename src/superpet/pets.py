@@ -53,15 +53,15 @@ def load(folder: Path) -> Pet:
         path = folder / f"{mood}.txt"
         if path.exists():
             own[mood] = _animation(path, states.get(mood, {}))
-    if Mood.CONTENT not in own:
-        raise PetError(f"{folder.name}: falta {Mood.CONTENT}.txt, que es obligatorio")
+    if Mood.NORMAL not in own:
+        raise PetError(f"{folder.name}: falta {Mood.NORMAL}.txt, que es obligatorio")
 
     # Todos los cuadros comparten medida para que la mascota no salte al cambiar de estado.
     frames = [frame for animation in own.values() for frame in animation.frames]
     return Pet(
         name=str(settings.get("nombre", folder.name)),
         animations={
-            mood: own.get(mood) or own.get(_FALLBACK.get(mood)) or own[Mood.CONTENT]
+            mood: own.get(mood) or own.get(_FALLBACK.get(mood)) or own[Mood.NORMAL]
             for mood in Mood
         },
         columns=max(len(line) for frame in frames for line in frame),

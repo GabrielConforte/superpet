@@ -55,7 +55,7 @@ def test_petting_is_momentary_and_keeps_new_mood(window, monkeypatch):
     monkeypatch.setattr(pet_window, "PETTED_MS", 30)
     window.pet_it()
     window.set_mood(Mood.HOT)
-    assert window.shown_mood == Mood.PETTED
+    assert window.shown_mood == Mood.CONTENT
     QTest.qWait(80)
     assert window.shown_mood == Mood.HOT
 

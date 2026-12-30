@@ -33,14 +33,14 @@ def engine():
 @pytest.mark.parametrize(
     ("changes", "mood", "reason"),
     [
-        ({}, Mood.CONTENT, ""),
+        ({}, Mood.NORMAL, ""),
         ({"generating": True}, Mood.THINKING, ""),
         ({"ollama": OllamaReading()}, Mood.ASLEEP, "Sin modelo cargado"),
         ({"ollama": OllamaReading(error="Ollama no responde")}, Mood.ASLEEP, "Ollama no responde"),
         ({"context": 80}, Mood.ANNOYED, "Contexto al 80 %"),
         ({"context": 95}, Mood.ANNOYED_CRITICAL, "Contexto al 95 %"),
         ({"ram": 90}, Mood.OVERWHELMED, "RAM al 90 %"),
-        ({"vram": 94}, Mood.CONTENT, ""),
+        ({"vram": 94}, Mood.NORMAL, ""),
         ({"vram": 95}, Mood.OVERWHELMED, "VRAM al 95 %"),
         ({"gpu": 80}, Mood.HOT, "GPU a 80 °C"),
         ({"cpu_temp": 85}, Mood.HOT, "CPU a 85 °C"),
@@ -63,15 +63,15 @@ def test_missing_data_is_not_an_alarm(engine):
     blind = Snapshot(
         GpuReading(error="x"), SystemReading(1, 1, 1, 100), CpuTempReading(error="x"), LOADED
     )
-    assert engine.update(blind, 0).mood is Mood.CONTENT
+    assert engine.update(blind, 0).mood is Mood.NORMAL
 
 
 def test_does_not_flicker_around_a_threshold(engine):
     moods = [engine.update(snap(gpu=t), 0).mood for t in (79, 80, 78, 79, 76, 79)]
-    assert moods == [Mood.CONTENT, Mood.HOT, Mood.HOT, Mood.HOT, Mood.CONTENT, Mood.CONTENT]
+    assert moods == [Mood.NORMAL, Mood.HOT, Mood.HOT, Mood.HOT, Mood.NORMAL, Mood.NORMAL]
 
 
 def test_cpu_has_to_be_sustained(engine):
     readings = [(0, 95), (8, 95), (9, 20), (10, 95), (19, 95), (20, 95)]
     moods = [engine.update(snap(cpu=pct), now).mood for now, pct in readings]
-    assert moods == [Mood.CONTENT] * 5 + [Mood.OVERWHELMED]
+    assert moods == [Mood.NORMAL] * 5 + [Mood.OVERWHELMED]

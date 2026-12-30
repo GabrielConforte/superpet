@@ -11,7 +11,7 @@ BUILTIN = pets.BUILTIN_DIR / "gato-ascii"
 @pytest.fixture
 def folder(tmp_path):
     (tmp_path / "mascota.toml").write_text('nombre = "Test"\n', encoding="utf-8")
-    (tmp_path / "contenta.txt").write_text("a\n---\n\n bcd\n", encoding="utf-8")
+    (tmp_path / "normal.txt").write_text("a\n---\n\n bcd\n", encoding="utf-8")
     return tmp_path
 
 
@@ -28,7 +28,7 @@ def test_builtin_cat_animates_every_mood():
 
 def test_frames_keep_leading_blank_lines(folder):
     pet = pets.load(folder)
-    assert pet.animations[Mood.CONTENT].frames == (("a",), ("", " bcd"))
+    assert pet.animations[Mood.NORMAL].frames == (("a",), ("", " bcd"))
     assert (pet.columns, pet.rows) == (4, 2)
 
 
@@ -36,17 +36,17 @@ def test_missing_animations_fall_back(folder):
     (folder / "acalorada.txt").write_text("calor", encoding="utf-8")
     animations = pets.load(folder).animations
     assert animations[Mood.HOT_CRITICAL] is animations[Mood.HOT]
-    assert animations[Mood.ANNOYED_CRITICAL] is animations[Mood.CONTENT]
+    assert animations[Mood.ANNOYED_CRITICAL] is animations[Mood.NORMAL]
 
 
 @pytest.mark.parametrize(
     ("toml", "message"),
     [
         ("[estados.enojada]", "estado desconocido: enojada"),
-        ("[estados.contenta]\nvelocidad = 1", "clave desconocida: velocidad"),
-        ("[estados.contenta]\nms = 0", "ms tiene que ser"),
-        ("[estados.contenta]\ncolor = 'rojo'", "no es un color"),
-        ("[estados.contenta]\nacentos = { ab = '#ffffff' }", "acentos"),
+        ("[estados.normal]\nvelocidad = 1", "clave desconocida: velocidad"),
+        ("[estados.normal]\nms = 0", "ms tiene que ser"),
+        ("[estados.normal]\ncolor = 'rojo'", "no es un color"),
+        ("[estados.normal]\nacentos = { ab = '#ffffff' }", "acentos"),
         ("estados = 1", "sección"),
         ("[", "TOML válido"),
     ],
@@ -58,20 +58,38 @@ def test_invalid_settings(folder, toml, message):
 
 
 def test_content_is_required_and_not_empty(folder):
-    (folder / "contenta.txt").write_text("---\n", encoding="utf-8")
+    (folder / "normal.txt").write_text("---\n", encoding="utf-8")
     with pytest.raises(pets.PetError, match="ningún cuadro"):
         pets.load(folder)
-    (folder / "contenta.txt").unlink()
+    (folder / "normal.txt").unlink()
     with pytest.raises(pets.PetError, match="obligatorio"):
         pets.load(folder)
 
 
 def test_builtin_cat_shows_mouth_only_when_open():
-    """La cara no lleva boca aparte: se dibuja solo si está abierta."""
+    """La boca aparte se dibuja solo si está abierta."""
     pet = pets.load(BUILTIN)
-    open_mouth = {Mood.OUT_OF_BREATH, Mood.ANNOYED_CRITICAL, Mood.HOT, Mood.HOT_CRITICAL}
     for mood, animation in pet.animations.items():
         mouths = {re.search(r"/ +([oOU]) +\\", f[-2]) is not None for f in animation.frames}
-        assert (True in mouths) == (mood in open_mouth), mood
-        if mood not in {Mood.ASLEEP, Mood.ANNOYED, Mood.ANNOYED_CRITICAL}:
-            assert all("O.O" in f[-3] or "OwO" in f[-3] for f in animation.frames), mood
+        assert (True in mouths) == (mood in {Mood.HOT, Mood.HOT_CRITICAL}), mood
+
+
+def test_builtin_cat_faces():
+    """Caras elegidas por el usuario."""
+    faces = {
+        Mood.NORMAL: {"o.o"},
+        Mood.CONTENT: {"UwU"},
+        Mood.THINKING: {"o.O", "O.o"},
+        Mood.ASLEEP: {"-.-"},
+        Mood.OUT_OF_BREATH: {"ToT´"},
+        Mood.ANNOYED: {">.<"},
+        Mood.ANNOYED_CRITICAL: {">O<"},
+        Mood.HOT: {"0.0"},
+        Mood.HOT_CRITICAL: {"0.0"},
+        Mood.OVERWHELMED: {"0.0"},
+    }
+    text = {
+        mood: {re.search(r"\( (.{3}[ ´])\)", "".join(frame))[1].strip() for frame in a.frames}
+        for mood, a in pets.load(BUILTIN).animations.items()
+    }
+    assert text == faces

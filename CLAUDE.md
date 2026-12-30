@@ -31,15 +31,16 @@ python -m ruff check .                 # lint
 ## Decisiones
 
 - **Python + PySide6** (solo `PySide6-Essentials`): liviano y con acceso directo a NVML.
-- **Dibujo del gato** (pedido del usuario): la cara es siempre `O.O` u `OwO`, sin bigotes ni boca
-  aparte. La boca se dibuja, en la fila de abajo, solo cuando está abierta. Excepciones: dormida
-  (`-.-`) y molesta (`>.<`).
+- **Caras del gato** (elegidas por el usuario; hay test): normal `o.o`, contenta `UwU`, pensando
+  `o.O` -> `O.o`, sin aliento `ToT´`, molesta `>.<` y crítica `>O<`, acalorada y agobiada `0.0`,
+  dormida `-.-`. Sin bigotes; la boca aparte se dibuja solo si está abierta (acalorada).
 - **Mascota:** gato ASCII. Cada mascota es una carpeta con `mascota.toml` y, por estado, un `.txt`
   de cuadros o imágenes (PNG, GIF, WebP, secuencia). Los estados sin imagen siguen en ASCII.
   La original no se modifica: editarla crea una copia.
 - **Estados, de mayor a menor prioridad:** acalorada (temperatura de GPU o CPU), agobiada (RAM,
   VRAM o CPU sostenida 10 s), molesta (contexto: 80 % / 95 %), sin aliento (respuesta cortada por
-  límite de salida), pensando, dormida, contenta.
+  límite de salida), pensando, dormida, normal. "Contenta" es la reacción
+  momentánea a una caricia.
 - **Actividad y contexto usado:** se leen de `/slots` del proceso `llama-server` que lanza Ollama
   (`sensors/runner.py`), verificado con Ollama 0.40 en Linux. Sirve para cualquier app y no expone
   el texto. Es un detalle interno: si falta, la actividad se deduce por CPU y el contexto queda

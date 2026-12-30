@@ -5,7 +5,7 @@
 #   acentos: caracteres que se pintan de otro color (gotas, humo, corazones...)
 nombre = "Gato"
 
-[estados.contenta]
+[estados.normal]
 color = "#ffffff"
 ms = 600
 frase = "Todo tranquilo por acá."
@@ -25,6 +25,7 @@ acentos = { z = "#8f86e0", Z = "#8f86e0" }
 color = "#e8e0d0"
 ms = 550
 frase = "Me quedé a mitad de fra-"
+acentos = { "´" = "#4db8ff" }
 
 [estados.molesta]
 color = "#ffd479"
@@ -56,7 +57,7 @@ ms = 120
 frase = "¡Demasiado trabajo junto!"
 acentos = { "*" = "#ffe14d" }
 
-[estados.acariciada]
+[estados.contenta]
 color = "#ffd0e0"
 ms = 350
 frase = "Prrr..."
