@@ -13,3 +13,8 @@ def prepare() -> None:
 
     init_apartment(ApartmentType.MULTI_THREADED)
     _local.ready = True
+
+
+def cause(error: Exception) -> str:
+    """En pocas palabras, para el medidor: sin esto no habría forma de saber qué pasó."""
+    return (" ".join(str(error).split()) or type(error).__name__)[:120]

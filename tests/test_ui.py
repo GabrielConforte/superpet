@@ -65,6 +65,7 @@ def test_only_the_head_can_be_petted(window):
         for i in range(8):
             x = head.center().x() + (20 if i % 2 else -20)
             QTest.mouseMove(window, QPoint(round(x), round(y)))
+            QTest.qWait(30)  # Windows junta en uno los movimientos demasiado seguidos
 
     stroke(head.bottom() + 5)  # las patas
     assert not petted

@@ -4,6 +4,7 @@ import pytest
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 
+from superpet import pets
 from superpet import pomodoro as module
 from superpet.config import Config, ConfigError, Umbrales, default_path, parse
 from superpet.mood import Mood, MoodEngine
@@ -171,6 +172,7 @@ def test_menu_and_panel(pet):
 
 
 def test_makes_room_for_the_sign_if_it_had_none(pet):
+    pet.window.set_pet(pets.load(pets.BUILTIN_DIR / "gato-ascii"))  # no le sobra lugar abajo
     pet.settings.update("capacidades", letrero_musica=False, vigilar_internet=False)
     height = pet.window.height()
     pet.live.pomodoro.toggle()

@@ -1,5 +1,6 @@
 import enum
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from types import ModuleType, SimpleNamespace
 
 import pytest
@@ -114,8 +115,10 @@ def test_can_be_turned_off(monkeypatch):
 
 @pytest.mark.skipif(sys.platform != "win32", reason="usa los controles multimedia de Windows")
 def test_real_windows():
-    reading = MusicSensor().read()
-    assert reading.error is None and reading.playing in (True, False)
+    # En otro hilo, como en el programa: en el de la ventana, Windows no permite esperar.
+    with ThreadPoolExecutor(1) as pool:
+        reading = pool.submit(MusicSensor().read).result()
+    assert reading.error is None and reading.playing in (True, False), reading
 
 
 @pytest.mark.parametrize(

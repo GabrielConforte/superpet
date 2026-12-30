@@ -25,10 +25,10 @@ class MusicSensor:
             session = self._playing()
         except ImportError:
             return MusicReading(error=MISSING_COMPONENT)
-        except Exception:
+        except Exception as e:
             # Amplio a propósito: es código nativo de Windows, y por un adorno no se corta todo.
             self._manager = None
-            return MusicReading(error="Windows no lo informa")
+            return MusicReading(error=f"Windows no lo informa: {winrt_thread.cause(e)}")
         if session is None:
             return MusicReading(playing=False)
         return MusicReading(playing=True, song=_song(session) if with_song else None)

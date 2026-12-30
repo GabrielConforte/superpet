@@ -13,8 +13,8 @@ def read_network() -> NetworkReading:
         return NetworkReading(online=_online())
     except ImportError:
         return NetworkReading(error=MISSING_COMPONENT)
-    except Exception:  # igual que en music.py
-        return NetworkReading(error="Windows no lo informa")
+    except Exception as e:  # igual que en music.py
+        return NetworkReading(error=f"Windows no lo informa: {winrt_thread.cause(e)}")
 
 
 def _online() -> bool:
