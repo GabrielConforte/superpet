@@ -1,5 +1,6 @@
 """Reproducción y dibujo de animaciones, para la mascota y para la vista previa."""
 
+import random
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -27,6 +28,7 @@ OUTLINE = QColor(20, 20, 28)
 # Columna y fila de cada punto, según el orden de sus bits en Unicode.
 _BRAILLE = ((0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (0, 3), (1, 3))
 GLITCH_MS = 90
+RANDOM_CHANCE = 0.4  # de que, al completar una vuelta, salga un cuadro al azar
 GHOSTS = ("#00f0ff", "#ff2bd6")
 MAX_IMAGE_FRAMES = 300
 MAX_IMAGE_SIDE = 640  # píxeles; más grande solo gasta memoria
@@ -36,6 +38,7 @@ MAX_IMAGE_SIDE = 640  # píxeles; más grande solo gasta memoria
 class Step:
     frame: Frame | QPixmap
     ms: int
+    random: bool = False  # sale solo cada tanto
 
 
 Clip = tuple[Step, ...]
@@ -133,9 +136,13 @@ class PetRenderer:
                 return load_images(animation.images, animation.ms)
             except PetError as e:  # se arruinó después de cargarla: queda el dibujo ASCII
                 print(f"Error en la mascota: {e}", file=sys.stderr)
-        steps = [Step(frame, animation.ms) for frame in animation.frames]
+        frames = animation.frames
+        # Tiene que quedar al menos un cuadro fijo, aunque el usuario haya borrado los demás.
+        fixed = max(1, len(frames) - animation.random_frames)
+        steps = [Step(frame, animation.ms) for frame in frames[:fixed]]
         if animation.neon:
-            steps.append(Step(glitch(animation.frames[-1], self._pet.columns), GLITCH_MS))
+            steps.append(Step(glitch(frames[fixed - 1], self._pet.columns), GLITCH_MS))
+        steps += [Step(frame, animation.ms, random=True) for frame in frames[fixed:]]
         return tuple(steps)
 
     def paint(self, painter: QPainter, area: QRectF, mood: Mood, frame: Frame | QPixmap) -> None:
@@ -267,7 +274,12 @@ class Player(QObject):
         self.frame_changed.emit()
 
     def _advance(self) -> None:
-        self.index = (self.index + 1) % len(self._clip)
+        fixed = sum(not step.random for step in self._clip)
+        following = self.index + 1
+        if following >= fixed:
+            lucky = following == fixed < len(self._clip) and random.random() < RANDOM_CHANCE
+            following = random.randrange(fixed, len(self._clip)) if lucky else 0
+        self.index = following
         self._schedule()
         self.frame_changed.emit()
 

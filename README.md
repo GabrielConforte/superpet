@@ -60,12 +60,21 @@ Capacidades*.
 | Dormida | Ollama apagado o sin modelo cargado |
 | Normal | Todo en orden |
 | Contenta | Al acariciarla |
+| Contenta (crítica) | Hiciste un commit o terminaste un proyecto |
 
 Para ver todas las animaciones sin esperar a que pasen:
 
 ```powershell
 .venv\Scripts\python -m superpet --demo
 ```
+
+## Festejos
+
+En *Panel de control > Capacidades* elegí la carpeta donde tenés tus proyectos con Git: la mascota
+festeja cada commit o fusión nueva. Solo lee el registro de Git de tu PC; no escribe nada. Si están
+repartidos, elegí una carpeta que los contenga a todos (busca hasta cuatro niveles).
+
+Para festejar el cierre de un proyecto: *clic derecho > ¡Terminé un proyecto!*
 
 ## Chat
 

@@ -4,6 +4,7 @@ import pytest
 
 from superpet import pets
 from superpet.mood import Mood
+from superpet.ui.animation import PetRenderer
 
 BUILTIN = pets.BUILTIN_DIR / "gato-ascii"
 
@@ -81,6 +82,7 @@ def test_builtin_cat_faces():
     faces = {
         Mood.NORMAL: {"o.o"},
         Mood.CONTENT: {"UwU"},
+        Mood.CONTENT_CRITICAL: {"^w^"},
         Mood.THINKING: {"o.O", "O.o"},
         Mood.ASLEEP: {"-.-"},
         Mood.OUT_OF_BREATH: {"ToT´"},
@@ -95,6 +97,16 @@ def test_builtin_cat_faces():
         for mood, a in pets.load(BUILTIN).animations.items()
     }
     assert text == faces
+
+
+def test_random_frames_leave_at_least_one_fixed(app, folder):
+    settings = folder / "mascota.toml"
+    settings.write_text("[estados.normal]\nal_azar = 9\n", encoding="utf-8")
+    clip = PetRenderer(pets.load(folder), 16).clip(Mood.NORMAL)
+    assert [step.random for step in clip] == [False, True]
+    settings.write_text("[estados.normal]\nal_azar = -1\n", encoding="utf-8")
+    with pytest.raises(pets.PetError, match="al_azar"):
+        pets.load(folder)
 
 
 def test_neon_is_optional_and_has_to_be_a_color(folder):

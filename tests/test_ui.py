@@ -5,6 +5,7 @@ from PySide6.QtTest import QTest
 from superpet import pets
 from superpet.config import Config, General, default_path
 from superpet.mood import Mood
+from superpet.projects import Commit
 from superpet.sensors import (
     CpuTempReading,
     GpuReading,
@@ -12,9 +13,9 @@ from superpet.sensors import (
     Snapshot,
     SystemReading,
 )
+from superpet.ui import animation, pet_window
 from superpet.ui import live as live_module
-from superpet.ui import pet_window
-from superpet.ui.animation import GLITCH_MS, Glitched, PetRenderer
+from superpet.ui.animation import GLITCH_MS, Glitched, PetRenderer, Player, Step
 from superpet.ui.demo import Demo
 from superpet.ui.settings import Settings
 from superpet.ui.strokes import StrokeDetector
@@ -173,10 +174,10 @@ def test_neon_adds_a_brief_glitch_that_fits(app):
     pet = pets.load(pets.BUILTIN_DIR / "gato-puntos")
     renderer = PetRenderer(pet, 16)
     for mood in Mood:
-        *frames, last = renderer.clip(mood)
-        assert [step.frame for step in frames] == list(pet.animations[mood].frames)
-        assert isinstance(last.frame, Glitched) and last.ms == GLITCH_MS
-        assert last.frame != pet.animations[mood].frames[-1]
+        clip = renderer.clip(mood)
+        last = next(step for step in clip if isinstance(step.frame, Glitched))
+        assert [s.frame for s in clip if s is not last] == list(pet.animations[mood].frames)
+        assert last.ms == GLITCH_MS and last.frame != clip[clip.index(last) - 1].frame
         assert max(map(len, last.frame)) <= pet.columns
     plain = PetRenderer(pets.load(pets.BUILTIN_DIR / "gato-ascii"), 16)
     assert not any(isinstance(step.frame, Glitched) for step in plain.clip(Mood.NORMAL))
@@ -196,3 +197,49 @@ def test_drawn_frames_are_reused_and_follow_the_size(window):
     window.set_mood(Mood.ASLEEP)
     window.grab()
     assert len(renderer._drawn) == 1  # solo el estado actual
+
+
+def play(clip, steps):
+    player = Player()
+    player.play(clip, 1)
+    seen = []
+    for _ in range(steps):
+        seen.append(player.frame[0])
+        player._advance()
+    player._timer.stop()
+    return "".join(seen)
+
+
+def test_random_frames_appear_alone_and_only_sometimes(app, monkeypatch):
+    clip = (Step(("a",), 50), Step(("b",), 50), Step(("x",), 50, True), Step(("y",), 50, True))
+    monkeypatch.setattr(animation, "RANDOM_CHANCE", 0)
+    assert play(clip, 6) == "ababab"
+    monkeypatch.setattr(animation, "RANDOM_CHANCE", 1)
+    seen = play(clip, 60)
+    assert set(seen[2::3]) == {"x", "y"} and seen[::3] == "a" * 20 and seen[1::3] == "b" * 20
+
+
+def test_normal_cat_winks_with_either_eye(window):
+    pet = pets.load(pets.BUILTIN_DIR / "gato-puntos")
+    winks = [s.frame for s in PetRenderer(pet, 16).clip(Mood.NORMAL) if s.random]
+    assert len(set(winks)) == 2
+
+
+def test_celebration_wins_over_petting_and_ends(window, monkeypatch):
+    monkeypatch.setattr(pet_window, "CELEBRATION_MS", 40)
+    window.set_mood(Mood.HOT, "GPU a 84 °C")
+    window.celebrate("Proyecto terminado")
+    window.pet_it()
+    assert window.shown_mood == Mood.CONTENT_CRITICAL
+    assert "Proyecto terminado" in window._speech and "GPU" not in window._speech
+    QTest.qWait(90)
+    assert window.shown_mood == Mood.HOT
+
+
+def test_commit_and_finished_project_are_celebrated(window, live):
+    live.on_read(HOT)
+    live._thread.committed.emit(Commit("tienda", "Agrega pagos"))
+    assert window.shown_mood == Mood.CONTENT_CRITICAL
+    assert "Commit en tienda: «Agrega pagos»" in window._speech
+    next(a for a in window.menu.actions() if "Terminé" in a.text()).trigger()
+    assert "Proyecto terminado" in window._speech

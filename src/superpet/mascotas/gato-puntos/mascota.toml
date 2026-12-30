@@ -2,6 +2,7 @@
 # Los caracteres Braille son 8 puntos cada uno: sirven para dibujar con más detalle.
 #   color:   color del dibujo
 #   neon:    segundo color, con degradado y resplandor; sin esta línea, no hay efecto
+#   al_azar: cuántos cuadros del final salen solo cada tanto, de a uno (como un guiño)
 #   ms:      duración de cada cuadro, en milisegundos
 #   frase:   lo que dice al entrar en ese estado
 #   acentos: caracteres que se pintan de otro color (gotas, humo, corazones...)
@@ -12,7 +13,7 @@ color = "#4df3ff"
 neon = "#ff3df0"
 ms = 600
 frase = "Todo tranquilo por acá."
-acentos = { ":" = "#fcee0a", "¨" = "#fcee0a", "·" = "#fcee0a", "." = "#fcee0a", "`" = "#fcee0a", "ꔫ" = "#fcee0a" }
+al_azar = 2
 
 [estados.pensando]
 color = "#5cf6ff"
@@ -75,3 +76,10 @@ neon = "#ffc2f4"
 ms = 350
 frase = "Prrr..."
 acentos = { "<" = "#ff5c8a", "3" = "#ff5c8a" }
+
+[estados.contenta_critica]
+color = "#7dffcb"
+neon = "#00b7ff"
+ms = 160
+frase = "¡Lo logramos!"
+acentos = { "*" = "#fcee0a", "+" = "#ff2bd6", o = "#00f0ff" }

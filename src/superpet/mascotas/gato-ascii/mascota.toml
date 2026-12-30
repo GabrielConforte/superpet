@@ -62,3 +62,9 @@ color = "#ffd0e0"
 ms = 350
 frase = "Prrr..."
 acentos = { "<" = "#ff5c8a", "3" = "#ff5c8a" }
+
+[estados.contenta_critica]
+color = "#7dffcb"
+ms = 160
+frase = "¡Lo logramos!"
+acentos = { "*" = "#fcee0a", "+" = "#ff2bd6", "'" = "#00f0ff" }

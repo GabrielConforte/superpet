@@ -388,6 +388,7 @@ _ABILITIES = (
             ("reaccion_corte", "Respuesta del chat cortada por el límite"),
             ("reaccion_pensar", "El modelo está generando"),
             ("reaccion_dormir", "Ollama apagado o sin modelo"),
+            ("reaccion_logros", "Commits en tus proyectos (elegí la carpeta abajo)"),
             ("caricias", "Caricias con el mouse"),
         ),
     ),
@@ -423,6 +424,14 @@ class AbilitiesTab(QWidget):
         )
         form = QFormLayout()
         form.addRow("Personalidad de la mascota", self.personality)
+        self.projects = QLineEdit(readOnly=True, placeholderText="Sin elegir: no mira ninguno")
+        self.clear_projects = QPushButton("Quitar")
+        self.clear_projects.clicked.connect(lambda: settings.update("proyectos", carpeta=""))
+        row = QHBoxLayout()
+        row.addWidget(self.projects, 1)
+        row.addWidget(QPushButton("Elegir...", clicked=self._pick_projects))
+        row.addWidget(self.clear_projects)
+        form.addRow("Carpeta de tus proyectos", row)
         layout.addLayout(form)
         # No es un ajuste de config.toml: el que manda es Windows.
         self.autostart = QCheckBox("Abrir SuperPet al iniciar Windows")
@@ -437,6 +446,12 @@ class AbilitiesTab(QWidget):
     def showEvent(self, event) -> None:
         super().showEvent(event)
         self._read_autostart()  # pudo cambiar por fuera
+
+    def _pick_projects(self) -> None:
+        current = self._settings.config.proyectos.carpeta
+        folder = QFileDialog.getExistingDirectory(self, "Carpeta de tus proyectos", current)
+        if folder:
+            self._settings.update("proyectos", carpeta=folder)
 
     def _read_autostart(self) -> None:
         with QSignalBlocker(self.autostart):
@@ -453,6 +468,8 @@ class AbilitiesTab(QWidget):
         for key, box in self.boxes.items():
             with QSignalBlocker(box):
                 box.setChecked(getattr(current.capacidades, key))
+        self.projects.setText(current.proyectos.carpeta)
+        self.clear_projects.setEnabled(bool(current.proyectos.carpeta))
         with QSignalBlocker(self.personality):
             if self.personality.text() != current.chat.personalidad:
                 self.personality.setText(current.chat.personalidad)

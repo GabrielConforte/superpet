@@ -6,7 +6,7 @@ from dataclasses import replace
 from PySide6.QtCore import QObject, QTimer
 
 from .. import pets, phrases
-from ..mood import Mood
+from ..mood import REACTIONS, Mood
 from ..ollama_chat import ChatRequest, ChatStats, Piece
 from ..sensors import Snapshot
 from .chat_window import ChatThread, ChatWindow
@@ -45,6 +45,11 @@ class Speaker(QObject):
     def busy(self) -> bool:
         return self._thread is not None
 
+    @property
+    def _calm(self) -> bool:
+        window = self._window
+        return window.mood in phrases.CALM and window.shown_mood is not Mood.CONTENT_CRITICAL
+
     def observe(self, snapshot: Snapshot) -> Snapshot:
         """Recuerda la lectura y le quita la actividad que causa la propia mascota: si no,
         parecería que está pensando cada vez que habla."""
@@ -55,7 +60,7 @@ class Speaker(QObject):
 
     def phrase(self, mood: Mood, reason: str, default: str) -> str | None:
         previous = self._last_mood
-        if mood is not Mood.CONTENT:
+        if mood not in REACTIONS:
             self._last_mood = mood
         if not self._settings.config.capacidades.frases_contexto:
             return None
@@ -112,7 +117,7 @@ class Speaker(QObject):
             or self.busy
             or self._chat.busy
             or not conversation
-            or self._window.mood not in phrases.CALM
+            or not self._calm
         ):
             return
         # Sigue la misma conversación, sin agregarle nada: Ollama reutiliza lo que ya leyó, y el
@@ -159,5 +164,5 @@ class Speaker(QObject):
         text = phrases.clean(self._text)
         if cancelled or stats is None or stats.cut_off or text is None:
             return
-        if self._settings.config.capacidades.frases_contexto and self._window.mood in phrases.CALM:
+        if self._settings.config.capacidades.frases_contexto and self._calm:
             self._window.say(text)

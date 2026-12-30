@@ -8,7 +8,7 @@ from PySide6.QtGui import QAction, QColor, QFont, QFontMetricsF, QGuiApplication
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
 
 from ..config import Apariencia, Capacidades
-from ..mood import Mood
+from ..mood import REACTIONS, Mood
 from ..pets import Animation, Pet
 from .animation import OUTLINE, PetRenderer, Player
 from .strokes import StrokeDetector
@@ -19,6 +19,7 @@ SPEECH_MS = 4000
 SPEECH_MS_PER_CHAR = 70  # las frases largas necesitan más tiempo de lectura
 SPEECH_SIZES = (14, 13, 12, 11, 10)
 PETTED_MS = 2500
+CELEBRATION_MS = 7000
 
 
 class PetWindow(QWidget):
@@ -58,7 +59,8 @@ class PetWindow(QWidget):
         self._speech_h = QFontMetricsF(self._speech_font).height() * 2 + 14
 
         self._speech_timer = QTimer(self, singleShot=True, timeout=self._hush)
-        self._petted_timer = QTimer(self, singleShot=True, timeout=self._start_animation)
+        self._reaction = Mood.CONTENT
+        self._reaction_timer = QTimer(self, singleShot=True, timeout=self._start_animation)
         self._player = Player(self)
         self._player.frame_changed.connect(self.update)
 
@@ -111,12 +113,12 @@ class PetWindow(QWidget):
 
     @property
     def mood(self) -> Mood:
-        """Estado de fondo, sin contar la reacción momentánea a una caricia."""
+        """Estado de fondo, sin contar las reacciones momentáneas."""
         return self._mood
 
     @property
     def shown_mood(self) -> Mood:
-        return Mood.CONTENT if self._petted_timer.isActive() else self._mood
+        return self._reaction if self._reaction_timer.isActive() else self._mood
 
     def set_mood(self, mood: Mood, reason: str = "") -> None:
         """`reason`: el dato que explica el estado; se suma a la frase de la mascota."""
@@ -126,15 +128,25 @@ class PetWindow(QWidget):
         if mood == self._mood:
             return
         self._mood = mood
-        if not self._petted_timer.isActive():
+        if not self._reaction_timer.isActive():
             self._start_animation()
             self.say_phrase()
 
     def pet_it(self) -> None:
-        self._petted_timer.start(PETTED_MS)
-        self._start_animation()
-        self.say_phrase()
+        if self.shown_mood is Mood.CONTENT_CRITICAL:
+            return  # no le corta el festejo
+        self._react(Mood.CONTENT, PETTED_MS)
         self.petted.emit()
+
+    def celebrate(self, achievement: str) -> None:
+        """`achievement`: qué se festeja, para contarlo en el globo."""
+        self._react(Mood.CONTENT_CRITICAL, CELEBRATION_MS, achievement)
+
+    def _react(self, mood: Mood, ms: int, reason: str = "") -> None:
+        self._reaction = mood
+        self._reaction_timer.start(ms)
+        self._start_animation()
+        self.say_phrase(reason)
 
     def say(self, text: str) -> None:
         if not self._can.globos:
@@ -143,8 +155,9 @@ class PetWindow(QWidget):
         self._speech_timer.start(max(SPEECH_MS, len(text) * SPEECH_MS_PER_CHAR))
         self.update()
 
-    def say_phrase(self) -> None:
-        reason = "" if self.shown_mood is Mood.CONTENT else self._reason
+    def say_phrase(self, reason: str = "") -> None:
+        if self.shown_mood not in REACTIONS:
+            reason = self._reason
         phrase = self._animation.phrase
         text = self.phrase_source and self.phrase_source(self.shown_mood, reason, phrase)
         self.say(text or "\n".join(filter(None, (phrase, reason))))

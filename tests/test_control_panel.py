@@ -244,3 +244,15 @@ def test_switching_between_builtin_pets(superpet):
     superpet.library.select("gato-puntos")
     superpet.settings.flush()
     assert saved().apariencia.mascota == "gato-puntos"
+
+
+def test_projects_folder(superpet, monkeypatch, tmp_path):
+    tab, picked = superpet.panel.abilities, [str(tmp_path), ""]
+    monkeypatch.setattr(
+        control_panel.QFileDialog, "getExistingDirectory", lambda *args: picked.pop(0)
+    )
+    tab._pick_projects()
+    tab._pick_projects()  # cancelar no cambia nada
+    assert superpet.settings.config.proyectos.carpeta == tab.projects.text() == str(tmp_path)
+    tab.clear_projects.click()
+    assert superpet.settings.config.proyectos.carpeta == ""

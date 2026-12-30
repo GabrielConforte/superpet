@@ -79,6 +79,7 @@ class Capacidades:
     reaccion_corte: bool = True
     reaccion_pensar: bool = True
     reaccion_dormir: bool = True
+    reaccion_logros: bool = True
     caricias: bool = True
     frases_contexto: bool = True
     globos: bool = True
@@ -94,6 +95,11 @@ class Chat:
 
 
 @dataclass(frozen=True)
+class Proyectos:
+    carpeta: str = ""  # donde se buscan commits nuevos; vacía, no se busca
+
+
+@dataclass(frozen=True)
 class Config:
     general: General = field(default_factory=General)
     gpu: Gpu = field(default_factory=Gpu)
@@ -103,6 +109,7 @@ class Config:
     apariencia: Apariencia = field(default_factory=Apariencia)
     capacidades: Capacidades = field(default_factory=Capacidades)
     chat: Chat = field(default_factory=Chat)
+    proyectos: Proyectos = field(default_factory=Proyectos)
 
 
 def default_path() -> Path:

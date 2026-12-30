@@ -20,10 +20,15 @@ class Mood(StrEnum):
     HOT_CRITICAL = "acalorada_critica"
     OVERWHELMED = "agobiada"
     CONTENT = "contenta"  # reacción a una caricia
+    CONTENT_CRITICAL = "contenta_critica"  # festejo: un commit o un proyecto terminado
 
     @property
     def label(self) -> str:
         return self.value.replace("_critica", " (crítica)").replace("_", " ").capitalize()
+
+
+# Reacciones momentáneas: se muestran encima del estado de fondo.
+REACTIONS = (Mood.CONTENT, Mood.CONTENT_CRITICAL)
 
 
 @dataclass(frozen=True)

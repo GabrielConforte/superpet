@@ -8,6 +8,7 @@ import random
 import re
 
 from .mood import Mood
+from .projects import Commit
 from .sensors import Snapshot
 
 # El modelo solo opina en estados tranquilos: con calor o sin contexto, sería sumarle trabajo.
@@ -21,7 +22,7 @@ _ANNOYED = (Mood.ANNOYED, Mood.ANNOYED_CRITICAL)
 
 
 def topic(question: str) -> str:
-    """Las primeras palabras de la pregunta, para citarlas."""
+    """Las primeras palabras de un texto, para citarlo."""
     line = next((line for line in question.splitlines() if line.strip()), "")
     text = " ".join(line.split())
     text = (_GREETING.sub("", text) or text).strip(" ¿?¡!.,:;\"'«»")
@@ -31,6 +32,11 @@ def topic(question: str) -> str:
     if " " in cut and text[TOPIC_LENGTH] != " ":
         cut = cut.rsplit(" ", 1)[0]
     return cut.rstrip(" ,.:;") + "..."
+
+
+def achievement(commit: Commit) -> str:
+    about, project = topic(commit.message), topic(commit.project)
+    return f"Commit en {project}: «{about}»" if about else f"Commit en {project}"
 
 
 def prepared(
@@ -74,6 +80,8 @@ def _options(
     if not reason:
         return ()
     match mood:
+        case Mood.CONTENT_CRITICAL:
+            return (f"¡{reason}! ¡Eso es!", f"¡{reason}! ¡Qué nivel!", f"¡{reason}! ¡A festejar!")
         case Mood.HOT:
             return (f"{reason}. ¿Abrimos una ventana?", f"{reason}. Estoy sudando.")
         case Mood.HOT_CRITICAL:

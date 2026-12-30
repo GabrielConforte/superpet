@@ -36,14 +36,15 @@ python packaging/build.py              # dist/SuperPet.exe, solo en Windows (ext
 - **Python + PySide6** (solo `PySide6-Essentials`): liviano y con acceso directo a NVML.
 - **Caras del gato** (elegidas por el usuario; hay test): normal `o.o`, contenta `UwU`, pensando
   `o.O` -> `O.o`, sin aliento `ToT´`, molesta `>.<` y crítica `>O<`, acalorada y agobiada `0.0`,
-  dormida `-.-`. Sin bigotes; la boca aparte se dibuja solo si está abierta (acalorada).
+  dormida `-.-`, contenta crítica `^w^` (propuesta, sin confirmar por el usuario). Sin bigotes; la boca aparte se dibuja solo si está abierta (acalorada).
 - **Mascota:** gato ASCII. Cada mascota es una carpeta con `mascota.toml` y, por estado, un `.txt`
   de cuadros o imágenes (PNG, GIF, WebP, secuencia). Los estados sin imagen siguen en ASCII.
   La original no se modifica: editarla crea una copia en `%APPDATA%\SuperPet\mascotas`. El ASCII
   no se borra al poner imágenes, para poder volver.
 - **Gato de puntitos** (`mascotas/gato-puntos`): mascota inicial, a partir de un dibujo Braille del
   usuario: conserva su silueta y las caras elegidas. En `normal` tiene los dos ojos abiertos con
-  pupila vertical, pestañea y flota (pedido del usuario; sin circuitos). Estilo cyberpunk:
+  pupila vertical, pestañea, flota y guiña al azar (`al_azar`), sin adornos ni circuitos (pedido
+  del usuario). Estilo cyberpunk:
   `neon` en `mascota.toml` da degradado, resplandor y un "glitch" al final de cada vuelta. Los
   puntos los pinta `ui/animation.py`, no la fuente, que en Windows puede no traer Braille.
 - **Panel de control:** los cambios se aplican y se guardan solos, sin botón Guardar. Escribe
@@ -51,7 +52,10 @@ python packaging/build.py              # dist/SuperPet.exe, solo en Windows (ext
 - **Estados, de mayor a menor prioridad:** acalorada (temperatura de GPU o CPU), agobiada (RAM,
   VRAM o CPU sostenida 10 s), molesta (contexto: 80 % / 95 %), sin aliento (respuesta cortada por
   límite de salida), pensando, dormida, normal. "Contenta" es la reacción
-  momentánea a una caricia.
+  momentánea a una caricia, y "contenta (crítica)" el festejo de un logro (7 s, encima de todo).
+- **Logros** (`projects.py`, sin Qt): los commits se detectan leyendo `.git/logs/HEAD` de los
+  proyectos de la carpeta elegida, sin hooks ni escribir nada. Cuentan commits y fusiones; no
+  `amend`, `pull` ni `rebase`. "Cerrar un proyecto" es una opción del menú: no se puede deducir.
 - **Actividad y contexto usado:** se leen de `/slots` del proceso `llama-server` que lanza Ollama
   (`sensors/runner.py`), verificado con Ollama 0.40 en Linux. Sirve para cualquier app y no expone
   el texto. Es un detalle interno: si falta, la actividad se deduce por CPU y el contexto queda

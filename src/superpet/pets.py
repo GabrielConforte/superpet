@@ -19,7 +19,11 @@ IMAGE_SUFFIXES = (".png", ".gif", ".webp")
 _DEFAULT_SIZE = (21, 7)  # columnas y filas si la mascota no tiene ningún dibujo ASCII
 
 # Animación que se usa si la mascota no trae la del estado.
-_FALLBACK = {Mood.ANNOYED_CRITICAL: Mood.ANNOYED, Mood.HOT_CRITICAL: Mood.HOT}
+_FALLBACK = {
+    Mood.ANNOYED_CRITICAL: Mood.ANNOYED,
+    Mood.HOT_CRITICAL: Mood.HOT,
+    Mood.CONTENT_CRITICAL: Mood.CONTENT,
+}
 
 Frame = tuple[str, ...]  # líneas del dibujo
 
@@ -37,6 +41,7 @@ class Animation:
     phrase: str = ""
     accents: dict[str, str] = field(default_factory=dict)
     neon: str = ""  # segundo color: degradado, resplandor y cortes de señal; vacío, sin efecto
+    random_frames: int = 0  # los últimos cuadros que salen solo cada tanto, de a uno
 
 
 @dataclass(frozen=True)
@@ -126,7 +131,7 @@ def _animation(folder: Path, mood: Mood, images: tuple[Path, ...], settings) -> 
     frames = parse_frames(_read(path)) if path.exists() else ()
     if not frames and not images:
         raise PetError(f"{where}: {path.name} no tiene ningún cuadro")
-    unknown = settings.keys() - {"color", "ms", "frase", "acentos", "neon"}
+    unknown = settings.keys() - {"color", "ms", "frase", "acentos", "neon", "al_azar"}
     if unknown:
         raise PetError(f"{where}: clave desconocida: {', '.join(sorted(unknown))}")
 
@@ -135,6 +140,9 @@ def _animation(folder: Path, mood: Mood, images: tuple[Path, ...], settings) -> 
     neon = settings.get("neon", "")
     if type(ms) is not int or ms < MIN_FRAME_MS:
         raise PetError(f"{where}: ms tiene que ser un entero de {MIN_FRAME_MS} o más")
+    random_frames = settings.get("al_azar", 0)
+    if type(random_frames) is not int or random_frames < 0:
+        raise PetError(f"{where}: al_azar tiene que ser un entero, de 0 en adelante")
     if not isinstance(phrase, str):
         raise PetError(f"{where}: frase tiene que ser un texto")
     if not isinstance(accents, dict) or any(len(char) != 1 for char in accents):
@@ -142,4 +150,4 @@ def _animation(folder: Path, mood: Mood, images: tuple[Path, ...], settings) -> 
     for value in (color, *accents.values(), *([] if neon == "" else [neon])):
         if not isinstance(value, str) or not _COLOR.fullmatch(value):
             raise PetError(f"{where}: {value!r} no es un color como #ffcc00")
-    return Animation(frames, images, color, ms, phrase, accents, neon)
+    return Animation(frames, images, color, ms, phrase, accents, neon, random_frames)

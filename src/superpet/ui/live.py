@@ -6,9 +6,11 @@ import traceback
 
 from PySide6.QtCore import QObject, QThread, Signal
 
+from .. import phrases
 from ..config import Config
 from ..mood import MoodEngine
 from ..ollama_chat import ChatStats
+from ..projects import Commit, CommitWatcher
 from ..sensors import Monitor, Snapshot
 from .chat_window import ChatWindow
 from .meters_panel import MetersPanel
@@ -22,6 +24,7 @@ class MonitorThread(QThread):
 
     read = Signal(object)  # Snapshot
     failed = Signal(str)
+    committed = Signal(object)  # Commit
 
     def __init__(self, config: Config, parent: QObject | None = None):
         super().__init__(parent)
@@ -32,12 +35,17 @@ class MonitorThread(QThread):
         self._config = config
 
     def run(self) -> None:
+        commits = CommitWatcher()
         with Monitor(self._config) as monitor:
             while not self._stop.is_set():
                 monitor.configure(self._config)
                 start = time.monotonic()
                 try:
                     self.read.emit(monitor.read())
+                    on = self._config.capacidades.reaccion_logros
+                    commits.configure(self._config.proyectos.carpeta if on else "")
+                    if commit := commits.check():
+                        self.committed.emit(commit)
                 except Exception as e:  # un error imprevisto no tiene que dejar la mascota muda
                     traceback.print_exc()
                     self.failed.emit(f"No se pudieron leer los sensores: {e}")
@@ -60,6 +68,7 @@ class Live(QObject):
         self._thread = MonitorThread(config, self)
         self._thread.read.connect(self.on_read)
         self._thread.failed.connect(self.panel.show_error)
+        self._thread.committed.connect(self._on_commit)
         window.clicked.connect(self.toggle_panel)
         self.chat = ChatWindow(settings)
         self.speaker = Speaker(window, self.chat, settings)
@@ -67,6 +76,7 @@ class Live(QObject):
         self.chat.finished.connect(self._chat_finished)
         window.add_action("Medidores", self.toggle_panel)
         window.add_action("Chatear", self.chat.open)
+        window.add_action("¡Terminé un proyecto!", self._project_finished)
 
     def configure(self, config: Config) -> None:
         self._engine.configure(config.umbrales, config.capacidades)
@@ -80,6 +90,12 @@ class Live(QObject):
         self.speaker.stop()
         self.chat.stop()
         self._thread.stop()
+
+    def _on_commit(self, commit: Commit) -> None:
+        self._window.celebrate(phrases.achievement(commit))
+
+    def _project_finished(self) -> None:
+        self._window.celebrate("Proyecto terminado")
 
     def _chat_started(self) -> None:
         self._engine.chat_started()

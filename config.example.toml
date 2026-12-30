@@ -44,6 +44,7 @@ reaccion_contexto = true
 reaccion_corte = true
 reaccion_pensar = true
 reaccion_dormir = true
+reaccion_logros = true     # commits y proyectos terminados
 caricias = true
 frases_contexto = true     # false: solo las frases fijas de la mascota
 globos = true
@@ -54,3 +55,7 @@ modelo = ""                # el último elegido en el chat
 instrucciones = ""         # por ejemplo: "Sos un gato. Respondé corto."
 limite_respuesta = 0       # tokens por respuesta; 0 es sin límite
 personalidad = ""          # de la mascota; por ejemplo: "un gato sarcástico"
+
+[proyectos]
+# Carpeta donde están tus proyectos con Git, para festejar los commits. Solo se lee.
+carpeta = ''               # por ejemplo: 'C:\Users\vos\proyectos', con comillas simples
