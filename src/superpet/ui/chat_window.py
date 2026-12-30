@@ -158,7 +158,7 @@ class ChatWindow(QWidget):
             # Sin elección previa se toma el primero: Ollama los da del más nuevo al más viejo.
             self.models.setCurrentIndex(index if index >= 0 else 0)
         if not names:
-            self.status.setText("Ollama no tiene ningún modelo descargado.")
+            self.status.setText("Ollama no tiene ningún modelo descargado en esta PC.")
         elif not self.busy and not self._messages:
             self.status.setText("La conversación no se guarda: se borra al cerrar SuperPet.")
 

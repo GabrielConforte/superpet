@@ -41,6 +41,9 @@ def test_partial_file_with_bom(tmp_path):
         ({"general": {"intervalo_segundos": 0}}, "0.5 o más"),
         ({"ollama": {"url": "127.0.0.1:11434"}}, "ollama.url"),
         ({"ollama": {"url": "http://127.0.0.1:abc"}}, "ollama.url"),
+        ({"ollama": {"url": "https://ollama.com"}}, "de esta PC"),
+        ({"ollama": {"url": "http://127.0.0.1@example.com"}}, "de esta PC"),
+        ({"libre_hardware_monitor": {"url": "http://192.168.0.5:8085"}}, "de esta PC"),
     ],
 )
 def test_invalid(data, message):

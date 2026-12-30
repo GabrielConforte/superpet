@@ -63,6 +63,9 @@ python packaging/build.py              # dist/SuperPet.exe, solo en Windows (ext
   (`sensors/runner.py`), verificado con Ollama 0.40 en Linux. Sirve para cualquier app y no expone
   el texto. Es un detalle interno: si falta, la actividad se deduce por CPU y el contexto queda
   como no disponible. Reemplaza al proxy del plan original, que solo volvería como respaldo.
+- **Sin internet** (pedido del usuario): `offline.py` corta toda conexión o búsqueda de nombre de
+  Python que no sea a esta PC, y `config.py` rechaza esas direcciones. El chat oculta los modelos en
+  la nube de Ollama (`remote_host`). De Qt, QtNetwork se usa solo para `QLocalServer`.
 - **Chat:** `ollama_chat.py` es el cliente (sin Qt) y `ui/chat_window.py` la ventana. La conversación
   no se guarda en disco. El texto del modelo se muestra siempre plano: interpretarlo permitiría
   que cargue archivos o direcciones. "Sin aliento" dura 15 s y solo lo dispara este chat, porque

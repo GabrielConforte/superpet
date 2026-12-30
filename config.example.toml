@@ -9,6 +9,7 @@ intervalo_segundos = 2.0
 indice = 0    # si tenés más de una placa NVIDIA, cuál vigilar
 
 [ollama]
+# Solo se aceptan direcciones de esta PC: SuperPet no se conecta a internet.
 # Usar 127.0.0.1 y no "localhost": en Windows "localhost" puede demorar cada consulta.
 url = "http://127.0.0.1:11434"
 

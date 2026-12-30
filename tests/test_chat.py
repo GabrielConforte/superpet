@@ -139,6 +139,12 @@ def test_ollama_off():
         list_models("http://127.0.0.1:9")
 
 
+def test_cloud_models_are_hidden(ollama):
+    cloud = {"name": "x:cloud", "remote_host": "https://ollama.com:443", "remote_model": "x"}
+    ollama.models = [cloud, {"name": "c", "remote_host": ""}]
+    assert list_models(ollama.url) == ["c"]
+
+
 def test_embedding_models_are_hidden(ollama):
     ollama.models = [{"name": "e", "capabilities": ["embedding"]}, {"name": "c"}]
     assert list_models(ollama.url) == ["c"]

@@ -38,6 +38,7 @@ class ChatStats:
 
 
 def list_models(base_url: str) -> list[str]:
+    """Los modelos con los que se puede conversar sin salir de esta PC."""
     try:
         data = local_http.get_json(base_url.rstrip("/") + "/api/tags", timeout=CONNECT_TIMEOUT)
         return [
@@ -45,6 +46,8 @@ def list_models(base_url: str) -> list[str]:
             for model in data["models"] or ()
             # Los modelos de embeddings no conversan. Las versiones viejas no traen el dato.
             if "completion" in (model.get("capabilities") or ["completion"])
+            # Los "en la nube" figuran como locales, pero Ollama les manda el texto por internet.
+            and not (model.get("remote_host") or model.get("remote_model"))
         ]
     except local_http.ERRORS as e:
         raise ChatError("Ollama no responde. ¿Está abierto?") from e

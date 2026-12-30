@@ -6,11 +6,12 @@ import sys
 import time
 from pathlib import Path
 
-from . import config, console
+from . import config, console, offline
 from .sensors import Monitor
 
 
 def main(argv: list[str] | None = None) -> int:
+    offline.block_internet()
     has_console = sys.stderr is not None
     if not has_console:
         _log_to_file()

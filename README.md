@@ -1,7 +1,7 @@
 # SuperPet
 
 Mascota virtual de escritorio que refleja el estado de tu IA local (Ollama) y de tu PC.
-Funciona sin internet una vez instalada.
+Funciona sin internet una vez instalada: [no se conecta a nada fuera de tu PC](#sin-internet).
 
 ## Requisitos
 
@@ -75,6 +75,19 @@ festeja cada commit o fusión nueva. Solo lee el registro de Git de tu PC; no es
 repartidos, elegí una carpeta que los contenga a todos (busca hasta cuatro niveles).
 
 Para festejar el cierre de un proyecto: *clic derecho > ¡Terminé un proyecto!*
+
+## Sin internet
+
+SuperPet solo habla con programas de tu misma PC: Ollama y, si lo usás, LibreHardwareMonitor.
+
+- No acepta direcciones de otras computadoras en la configuración, y corta cualquier conexión que
+  intente salir de tu PC.
+- No muestra los modelos "en la nube" de Ollama, porque con ellos el chat se enviaría a internet.
+- No tiene telemetría ni busca actualizaciones.
+
+Ollama es un programa aparte y tiene sus propias conexiones. Para apagar sus funciones en la nube,
+poné `"disable_ollama_cloud": true` en `server.json`, dentro de la carpeta `.ollama` de tu usuario,
+y reinicialo.
 
 ## Chat
 

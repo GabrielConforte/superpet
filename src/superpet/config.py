@@ -14,6 +14,8 @@ from urllib.parse import urlsplit
 import tomlkit
 import tomlkit.exceptions
 
+from .offline import is_local
+
 _TYPE_NAMES = {
     float: "un número",
     int: "un número entero",
@@ -204,6 +206,8 @@ def validate(c: Config) -> None:
             valid = False
         if not valid:
             raise ConfigError(f"{name}.url tiene que ser una dirección como http://127.0.0.1:11434")
+        if not is_local(parts.hostname):
+            raise ConfigError(f"{name}.url tiene que ser de esta PC (127.0.0.1)")
     if c.general.intervalo_segundos < 0.5:
         raise ConfigError("general.intervalo_segundos tiene que ser 0.5 o más")
     if c.gpu.indice < 0:
