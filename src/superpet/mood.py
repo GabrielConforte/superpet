@@ -40,11 +40,20 @@ class MoodEngine:
     """
 
     MARGIN = 3
+    CUT_SECONDS = 15  # cuánto dura "sin aliento"
 
     def __init__(self, thresholds: Umbrales, abilities: Capacidades | None = None):
         self.configure(thresholds, abilities or Capacidades())
         self._active: set[str] = set()
         self._cpu_busy_since: float | None = None
+        self._cut_at: float | None = None
+        self._chatting = False
+
+    def chat_started(self) -> None:
+        self._chatting, self._cut_at = True, None
+
+    def chat_finished(self, cut_off: bool, now: float) -> None:
+        self._chatting, self._cut_at = False, now if cut_off else None
 
     def configure(self, thresholds: Umbrales, abilities: Capacidades) -> None:
         self._t = thresholds
@@ -94,6 +103,16 @@ class MoodEngine:
                 can.reaccion_contexto, Mood.ANNOYED_CRITICAL, (context_critical, context_text)
             )
             or first(can.reaccion_contexto, Mood.ANNOYED, (context_high, context_text))
+            or first(
+                can.reaccion_corte,
+                Mood.OUT_OF_BREATH,
+                (
+                    self._cut_at is not None and now - self._cut_at < self.CUT_SECONDS,
+                    "La respuesta llegó al límite",
+                ),
+            )
+            # Antes que dormida: mientras carga el modelo, Ollama todavía no lo lista.
+            or first(can.reaccion_pensar, Mood.THINKING, (self._chatting, ""))
             or first(
                 can.reaccion_dormir and s.ollama.error != DISABLED,
                 Mood.ASLEEP,

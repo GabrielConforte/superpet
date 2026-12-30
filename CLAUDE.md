@@ -25,8 +25,8 @@ python -m ruff check .                 # lint
 2. **Mascota ASCII flotante** (hecha): todas las animaciones y `--demo`.
 3. **Conexión real** (hecha): estados con datos en vivo y medidores.
 4. **Panel de control** (hecha): Apariencia, Animaciones, Capacidades, Umbrales; imágenes.
-5. Tokens y chat: chat con el modelo; "sin aliento" (respuesta cortada por límite de salida).
-6. Cierre: `.exe`, bandeja del sistema, inicio opcional con Windows.
+5. **Tokens y chat** (hecha): chat con el modelo y "sin aliento".
+6. Cierre: `.exe`, bandeja del sistema, inicio opcional con Windows, recordar la posición.
 
 ## Decisiones
 
@@ -48,6 +48,10 @@ python -m ruff check .                 # lint
   (`sensors/runner.py`), verificado con Ollama 0.40 en Linux. Sirve para cualquier app y no expone
   el texto. Es un detalle interno: si falta, la actividad se deduce por CPU y el contexto queda
   como no disponible. Reemplaza al proxy del plan original, que solo volvería como respaldo.
+- **Chat:** `ollama_chat.py` es el cliente (sin Qt) y `ui/chat_window.py` la ventana. La conversación
+  no se guarda en disco. El texto del modelo se muestra siempre plano: interpretarlo permitiría
+  que cargue archivos o direcciones. "Sin aliento" dura 15 s y solo lo dispara este chat, porque
+  Ollama informa el corte (`done_reason: length`) solo a quien hizo el pedido.
 - **VRAM:** umbral propio (95 %), porque Ollama la llena a propósito.
 - **Temperatura de CPU:** vía el servidor web de LibreHardwareMonitor, opcional, porque leerla en
   Windows requiere un driver con permisos de administrador.
@@ -60,6 +64,8 @@ python -m ruff check .                 # lint
 - Los cambios pasan por `Settings` (configuración) y `Library` (mascota), en `ui/settings.py`; el
   resto escucha sus señales. Opción nueva en `config.py`: agregarla también al panel (hay test).
 - Un sensor apagado por el usuario devuelve `error=DISABLED`: no se muestra ni cuenta como falla.
+- Al probar a mano con hilos, usar un `QEventLoop` y no `QTest.qWait`: en esperas largas frena los
+  demás hilos de Python y parece que la mascota no reacciona.
 - `ui/` es lo único que importa Qt; el resto se puede usar y probar sin interfaz.
 - Código en inglés; textos al usuario, comentarios, documentación y claves de configuración en
   español (rioplatense).

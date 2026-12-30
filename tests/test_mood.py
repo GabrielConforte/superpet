@@ -95,3 +95,19 @@ def test_reactions_can_be_turned_off(ability, changes):
 
 def test_ignoring_ollama_does_not_put_it_to_sleep(engine):
     assert engine.update(snap(ollama=OllamaReading(error=DISABLED)), 0).mood is Mood.NORMAL
+
+
+def test_cut_answer_lasts_a_while(engine):
+    engine.chat_started()
+    assert engine.update(snap(), 0).mood is Mood.THINKING
+    # Mientras carga el modelo, Ollama todavía no lo lista
+    assert engine.update(snap(ollama=OllamaReading()), 1).mood is Mood.THINKING
+    engine.chat_finished(True, now=2)
+    assert engine.update(snap(generating=True), 2).mood is Mood.OUT_OF_BREATH
+    assert engine.update(snap(), 16).mood is Mood.OUT_OF_BREATH
+    assert engine.update(snap(), 17).mood is Mood.NORMAL
+    engine.chat_finished(True, now=20)
+    engine.chat_started()
+    assert engine.update(snap(), 21).mood is Mood.THINKING
+    engine.chat_finished(False, now=22)
+    assert engine.update(snap(), 22).mood is Mood.NORMAL

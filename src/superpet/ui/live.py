@@ -8,9 +8,12 @@ from PySide6.QtCore import QObject, QThread, Signal
 
 from ..config import Config
 from ..mood import MoodEngine
+from ..ollama_chat import ChatStats
 from ..sensors import Monitor, Snapshot
+from .chat_window import ChatWindow
 from .meters_panel import MetersPanel
 from .pet_window import PetWindow
+from .settings import Settings
 
 
 class MonitorThread(QThread):
@@ -46,8 +49,10 @@ class MonitorThread(QThread):
 
 
 class Live(QObject):
-    def __init__(self, window: PetWindow, config: Config):
+    def __init__(self, window: PetWindow, settings: Settings):
         super().__init__(window)
+        config = settings.config
+        self._last: Snapshot | None = None
         self._window = window
         self._engine = MoodEngine(config.umbrales, config.capacidades)
         self.panel = MetersPanel(config.umbrales)
@@ -55,7 +60,11 @@ class Live(QObject):
         self._thread.read.connect(self.on_read)
         self._thread.failed.connect(self.panel.show_error)
         window.clicked.connect(self.toggle_panel)
+        self.chat = ChatWindow(settings)
+        self.chat.started.connect(self._chat_started)
+        self.chat.finished.connect(self._chat_finished)
         window.add_action("Medidores", self.toggle_panel)
+        window.add_action("Chatear", self.chat.open)
 
     def configure(self, config: Config) -> None:
         self._engine.configure(config.umbrales, config.capacidades)
@@ -66,9 +75,25 @@ class Live(QObject):
         self._thread.start()
 
     def stop(self) -> None:
+        self.chat.stop()
         self._thread.stop()
 
+    def _chat_started(self) -> None:
+        self._engine.chat_started()
+        self._refresh()
+
+    def _chat_finished(self, stats: ChatStats | None) -> None:
+        self._engine.chat_finished(stats is not None and stats.cut_off, time.monotonic())
+        self._refresh()
+
+    def _refresh(self) -> None:
+        """Reacciona ya, sin esperar a la próxima lectura."""
+        if self._last is not None:
+            self.on_read(self._last)
+
     def on_read(self, snapshot: Snapshot) -> None:
+        self._last = snapshot
+        self.chat.on_snapshot(snapshot)
         diagnosis = self._engine.update(snapshot, time.monotonic())
         self._window.set_mood(diagnosis.mood, diagnosis.reason)
         self.panel.show_reading(snapshot, diagnosis)

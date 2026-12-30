@@ -45,11 +45,13 @@ class ControlPanel(QWidget):
         self.animations = AnimationsTab(settings, library)
         self.abilities = AbilitiesTab(settings)
         self.thresholds = ThresholdsTab(settings)
+        self.chat = ChatTab(settings)
         self.tabs = tabs = QTabWidget()
         tabs.addTab(self.appearance, "Apariencia")
         tabs.addTab(self.animations, "Animaciones")
         tabs.addTab(self.abilities, "Capacidades")
         tabs.addTab(self.thresholds, "Umbrales")
+        tabs.addTab(self.chat, "Chat")
         # Lo escrito a último momento pertenece a la mascota actual: se guarda antes de que en
         # otra pestaña se pueda elegir una distinta.
         tabs.currentChanged.connect(lambda: self.animations.save_pending())
@@ -383,6 +385,7 @@ _ABILITIES = (
             ("reaccion_calor", "Calor"),
             ("reaccion_sobrecarga", "RAM, VRAM o CPU al límite"),
             ("reaccion_contexto", "Contexto casi lleno"),
+            ("reaccion_corte", "Respuesta del chat cortada por el límite"),
             ("reaccion_pensar", "El modelo está generando"),
             ("reaccion_dormir", "Ollama apagado o sin modelo"),
             ("caricias", "Caricias con el mouse"),
@@ -478,3 +481,34 @@ class ThresholdsTab(QWidget):
             # Un valor puesto a mano en el archivo puede pasarse del rango: se respeta.
             box.setRange(min(low, value), max(top, value))
             box.setValue(value)
+
+
+class ChatTab(QWidget):
+    def __init__(self, settings: Settings):
+        super().__init__()
+        self._settings = settings
+        self.limit = QSpinBox(maximum=100000, singleStep=100, suffix=" tokens")
+        self.limit.setSpecialValueText("Sin límite")
+        self.limit.setKeyboardTracking(False)
+        self.limit.valueChanged.connect(
+            lambda value: settings.update("chat", limite_respuesta=value)
+        )
+        self.instructions = QPlainTextEdit(
+            placeholderText="Opcional. Por ejemplo: Sos un gato. Respondé corto y con humor."
+        )
+        self.instructions.textChanged.connect(
+            lambda: settings.update("chat", instrucciones=self.instructions.toPlainText())
+        )
+        form = QFormLayout(self)
+        form.addRow("Largo máximo de cada respuesta", self.limit)
+        form.addRow("Instrucciones para el modelo", self.instructions)
+        hint = "Si una respuesta llega al largo máximo, la mascota se queda sin aliento."
+        form.addRow("", QLabel(hint, wordWrap=True))
+        settings.changed.connect(self._show)
+        self._show(settings.config)
+
+    def _show(self, current) -> None:
+        with QSignalBlocker(self.limit), QSignalBlocker(self.instructions):
+            self.limit.setValue(current.chat.limite_respuesta)
+            if self.instructions.toPlainText() != current.chat.instrucciones:
+                self.instructions.setPlainText(current.chat.instrucciones)

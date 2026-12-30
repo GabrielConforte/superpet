@@ -3,7 +3,7 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 
 from superpet import pets
-from superpet.config import Config, General
+from superpet.config import Config, General, default_path
 from superpet.mood import Mood
 from superpet.sensors import (
     CpuTempReading,
@@ -15,6 +15,7 @@ from superpet.sensors import (
 from superpet.ui import live as live_module
 from superpet.ui import pet_window
 from superpet.ui.demo import Demo
+from superpet.ui.settings import Settings
 from superpet.ui.strokes import StrokeDetector
 
 
@@ -123,7 +124,9 @@ def live(window, monkeypatch):
             return reading
 
     monkeypatch.setattr(live_module, "Monitor", FakeMonitor)
-    live = live_module.Live(window, Config(general=General(intervalo_segundos=0.05)))
+    live = live_module.Live(
+        window, Settings(Config(general=General(intervalo_segundos=0.05)), default_path())
+    )
     yield live
     live.stop()
     live.panel.hide()

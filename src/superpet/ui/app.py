@@ -22,7 +22,7 @@ class SuperPet:
         self.library = Library(self.settings)
         self.window = PetWindow(self.library.pet)
         self.window.configure(config.apariencia, config.capacidades)
-        self.live = None if demo else Live(self.window, config)
+        self.live = None if demo else Live(self.window, self.settings)
         self.demo = Demo(self.window) if demo else None
         self.panel = ControlPanel(self.settings, self.library)
         self.window.add_action("Panel de control", self.panel.open)

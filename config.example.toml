@@ -40,8 +40,14 @@ vigilar_ollama = true
 reaccion_calor = true
 reaccion_sobrecarga = true
 reaccion_contexto = true
+reaccion_corte = true
 reaccion_pensar = true
 reaccion_dormir = true
 caricias = true
 globos = true
 siempre_visible = true
+
+[chat]
+modelo = ""                # el último elegido en el chat
+instrucciones = ""         # por ejemplo: "Sos un gato. Respondé corto."
+limite_respuesta = 0       # tokens por respuesta; 0 es sin límite

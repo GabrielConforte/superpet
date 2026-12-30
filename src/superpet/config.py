@@ -74,11 +74,19 @@ class Capacidades:
     reaccion_calor: bool = True
     reaccion_sobrecarga: bool = True
     reaccion_contexto: bool = True
+    reaccion_corte: bool = True
     reaccion_pensar: bool = True
     reaccion_dormir: bool = True
     caricias: bool = True
     globos: bool = True
     siempre_visible: bool = True
+
+
+@dataclass(frozen=True)
+class Chat:
+    modelo: str = ""  # el último elegido
+    instrucciones: str = ""  # mensaje de sistema, para darle una personalidad
+    limite_respuesta: int = 0  # tokens; 0 es sin límite
 
 
 @dataclass(frozen=True)
@@ -90,6 +98,7 @@ class Config:
     umbrales: Umbrales = field(default_factory=Umbrales)
     apariencia: Apariencia = field(default_factory=Apariencia)
     capacidades: Capacidades = field(default_factory=Capacidades)
+    chat: Chat = field(default_factory=Chat)
 
 
 def default_path() -> Path:
@@ -197,6 +206,8 @@ def validate(c: Config) -> None:
     for name in ("carga_alta", "vram_alta", "contexto_alto", "contexto_critico"):
         if not 0 < getattr(u, name) <= 100:
             raise ConfigError(f"umbrales.{name} tiene que ser mayor que 0 y no pasar de 100")
+    if c.chat.limite_respuesta < 0:
+        raise ConfigError("chat.limite_respuesta no puede ser negativo")
     a = c.apariencia
     if not 8 <= a.tamano <= 60:
         raise ConfigError("apariencia.tamano tiene que estar entre 8 y 60")
