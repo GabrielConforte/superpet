@@ -235,10 +235,12 @@ def test_thresholds_cannot_cross(superpet):
 
 
 def test_switching_between_builtin_pets(superpet):
-    superpet.library.select("gato-puntos")
     assert superpet.library.ref.name == "Gato de puntitos"
-    superpet.settings.flush()
-    assert saved().apariencia.mascota == "gato-puntos"
-    assert not own_pets()
     superpet.library.select("gato-ascii")
     assert superpet.library.ref.name == "Gato"
+    superpet.settings.flush()
+    assert saved().apariencia.mascota == "gato-ascii"
+    assert not own_pets()
+    superpet.library.select("gato-puntos")
+    superpet.settings.flush()
+    assert saved().apariencia.mascota == "gato-puntos"

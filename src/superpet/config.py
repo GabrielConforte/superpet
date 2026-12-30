@@ -61,7 +61,7 @@ class Umbrales:
 
 @dataclass(frozen=True)
 class Apariencia:
-    mascota: str = "gato-ascii"  # nombre de la carpeta
+    mascota: str = "gato-puntos"  # nombre de la carpeta
     tamano: int = 20  # alto de la letra, en píxeles; las imágenes acompañan
     opacidad: float = 1.0
     velocidad: float = 1.0

@@ -28,7 +28,7 @@ contexto_alto = 80.0       # % del contexto usado
 contexto_critico = 95.0
 
 [apariencia]
-mascota = "gato-ascii"     # carpeta de la mascota
+mascota = "gato-puntos"    # carpeta de la mascota
 tamano = 20                # de 8 a 60
 opacidad = 1.0             # de 0.2 a 1
 velocidad = 1.0            # de 0.25 a 4
