@@ -107,6 +107,8 @@ python packaging/build.py              # dist/SuperPet.exe, solo en Windows (ext
   - Si el usuario cambió la frase de un estado, se respeta la suya.
 - **`.exe`:** PyInstaller, un solo archivo, sin firmar. No tiene consola: los errores van a
   `%APPDATA%\SuperPet\superpet.log` y los de arranque se muestran en una ventana.
+- **Releases:** una etiqueta `vX.Y.Z`, igual a la versión de `pyproject.toml`, hace que GitHub Actions
+  publique el `.exe` después de pasar los tests. Es público: crear una solo si el usuario lo pide.
 - **Una sola mascota a la vez** (`ui/single.py`), salvo `--demo`: abrir otra muestra la que ya está.
 - **Inicio con Windows:** clave `Run` del registro del usuario (`autostart.py`), no `config.toml`.
 - **VRAM:** umbral propio (95 %), porque Ollama la llena a propósito.

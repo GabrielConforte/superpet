@@ -17,14 +17,12 @@ Si falta alguno, SuperPet funciona igual y muestra ese dato como "no disponible"
 
 ## Descargar
 
-1. Entrá con tu cuenta de GitHub a
-   [Actions](https://github.com/GabrielConforte/superpet/actions/workflows/windows.yml) y abrí la
-   corrida más reciente que tenga tilde verde.
-2. Abajo de todo, en *Artifacts*, descargá **SuperPet** y descomprimilo.
-3. Abrí `SuperPet.exe`.
+1. Bajá [SuperPet.exe](https://github.com/GabrielConforte/superpet/releases/latest/download/SuperPet.exe).
+2. Abrilo. No hace falta instalar nada más.
 
-El archivo no está firmado, así que Windows puede mostrar "Windows protegió su PC": *Más
-información > Ejecutar de todas formas*. Las descargas vencen a los 90 días.
+El archivo no está firmado, así que el navegador y Windows pueden avisar que no lo reconocen: en
+"Windows protegió su PC" es *Más información > Ejecutar de todas formas*. Las versiones anteriores
+están en [Releases](https://github.com/GabrielConforte/superpet/releases).
 
 ## Instalar desde el código
 
