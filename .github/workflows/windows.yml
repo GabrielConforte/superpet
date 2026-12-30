@@ -84,4 +84,10 @@ jobs:
             exit 1
           fi
           { cat packaging/release_notes.md; printf '\nSHA-256: `%s`\n' "$(sha256sum SuperPet.exe | cut -d ' ' -f 1)"; } > notes.md
-          gh release create "$TAG" SuperPet.exe --verify-tag --title "SuperPet $version" --notes-file notes.md
+          # Si la etiqueta se creó desde la página de Releases, la publicación ya existe, sin el .exe.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" SuperPet.exe --clobber
+            gh release edit "$TAG" --title "SuperPet $version" --notes-file notes.md
+          else
+            gh release create "$TAG" SuperPet.exe --verify-tag --title "SuperPet $version" --notes-file notes.md
+          fi
