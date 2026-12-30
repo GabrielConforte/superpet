@@ -379,6 +379,7 @@ _ABILITIES = (
             ("vigilar_ollama", "Ollama: modelos, actividad y contexto"),
             ("vigilar_musica", "Música: se pone auriculares cuando suena algo"),
             ("vigilar_internet", "Internet: avisa si te quedaste sin conexión"),
+            ("vigilar_programas", "Programas: avisa si uno ocupa demasiada RAM o CPU"),
         ),
     ),
     (
@@ -487,6 +488,8 @@ class ThresholdsTab(QWidget):
         ("Uso de CPU o RAM", " %", "carga_alta", None),
         ("Uso de VRAM", " %", "vram_alta", None),
         ("CPU alta durante", " s", "cpu_sostenida_segundos", None),
+        ("RAM de un solo programa", " %", "programa_ram", None),
+        ("CPU de un solo programa", " %", "programa_cpu", None),
     )
 
     def __init__(self, settings: Settings):

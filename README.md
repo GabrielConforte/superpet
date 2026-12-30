@@ -80,6 +80,15 @@ música.
 
 En *Panel de control > Capacidades* se apaga todo (*Música*) o solo el letrero (*Letrero LED*).
 
+## Programas que ocupan mucho
+
+Si un solo programa usa más del 30 % de la RAM o del 50 % de la CPU durante 20 segundos, la mascota
+avisa: «Google Chrome está ocupando el 45 % de la RAM. Yo lo apagaría.». Suma todos los procesos de
+cada programa, y si sigue igual insiste a la media hora. Solo avisa: nunca cierra nada. No cuenta a
+Windows ni a Ollama.
+
+Los límites están en *Panel de control > Umbrales*, y se apaga en *Capacidades > Programas*.
+
 ## Festejos
 
 En *Panel de control > Capacidades* elegí la carpeta donde tenés tus proyectos con Git: la mascota

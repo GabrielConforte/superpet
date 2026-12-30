@@ -49,7 +49,19 @@ def build(s: Snapshot, u: Umbrales) -> list[Meter]:
         _pct("CPU uso", system.cpu_pct, u.carga_alta),
         _memory("RAM", system.ram_pct, system.ram_used, system.ram_total, u.carga_alta),
     ]
-    return meters + _ollama(s, u) + _music(s) + _network(s)
+    return meters + _ollama(s, u) + _apps(s) + _music(s) + _network(s)
+
+
+def _apps(s: Snapshot) -> list[Meter]:
+    if s.apps.error == DISABLED or not s.apps.apps:
+        return []
+    top = max(s.apps.apps, key=lambda app: app.ram_pct)
+    meters = [Meter("Más RAM", f"{top.name}, {top.ram_pct:.0f} %")]
+    busy = [app for app in s.apps.apps if app.cpu_pct is not None]
+    if busy:
+        top = max(busy, key=lambda app: app.cpu_pct)
+        meters.append(Meter("Más CPU", f"{top.name}, {top.cpu_pct:.0f} %"))
+    return meters
 
 
 def _music(s: Snapshot) -> list[Meter]:

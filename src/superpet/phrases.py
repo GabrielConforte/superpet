@@ -7,7 +7,7 @@ escribe el modelo del chat. A estas últimas no se les permiten números: los in
 import random
 import re
 
-from .mood import Mood
+from .mood import Hog, Mood
 from .projects import Commit
 from .sensors import Snapshot
 
@@ -37,6 +37,12 @@ def topic(question: str) -> str:
 def achievement(commit: Commit) -> str:
     about, project = topic(commit.message), topic(commit.project)
     return f"Commit en {project}: «{about}»" if about else f"Commit en {project}"
+
+
+def hog(hog: Hog) -> str:
+    using = "ocupando" if hog.resource == "RAM" else "usando"
+    advice = random.choice(("Yo lo apagaría.", "Yo lo cerraría.", "¿Y si lo cerramos?"))
+    return f"{hog.name} está {using} el {hog.pct:.0f} % de la {hog.resource}. {advice}"
 
 
 def prepared(

@@ -6,9 +6,11 @@ from PySide6.QtTest import QTest
 
 from superpet import pets
 from superpet.config import Apariencia, Capacidades, Config, General, default_path
-from superpet.mood import Mood, OfflineWatcher
+from superpet.mood import HogWatcher, Mood, OfflineWatcher
 from superpet.projects import Commit
 from superpet.sensors import (
+    AppsReading,
+    AppUsage,
     CpuTempReading,
     GpuReading,
     MusicReading,
@@ -346,3 +348,14 @@ def test_sign_keeps_the_song_if_it_cannot_be_read(window, live):
     assert window._sign.text == "Tema"
     live.on_read(replace(calm, music=MusicReading(True)))  # no se pudo leer: queda el anterior
     assert window._sign.text == "Tema"
+
+
+def test_live_warns_about_a_program_after_the_party(window, live, monkeypatch):
+    monkeypatch.setattr(HogWatcher, "SECONDS", 0)
+    window.celebrate("x")
+    heavy = replace(HOT, apps=AppsReading((AppUsage("Google Chrome", 80, 5),)))
+    live.on_read(heavy)
+    assert "Chrome" not in window._speech
+    window._reaction_timer.stop()
+    live.on_read(heavy)
+    assert "Google Chrome está ocupando el 80 % de la RAM" in window._speech

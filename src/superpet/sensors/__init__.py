@@ -3,6 +3,8 @@
 from .monitor import Monitor
 from .readings import (
     DISABLED,
+    AppsReading,
+    AppUsage,
     CpuTempReading,
     GpuReading,
     MusicReading,
@@ -16,6 +18,8 @@ from .readings import (
 
 __all__ = [
     "DISABLED",
+    "AppUsage",
+    "AppsReading",
     "CpuTempReading",
     "GpuReading",
     "Monitor",

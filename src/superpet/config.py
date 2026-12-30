@@ -59,6 +59,8 @@ class Umbrales:
     cpu_sostenida_segundos: float = 10.0
     contexto_alto: float = 80.0
     contexto_critico: float = 95.0
+    programa_ram: float = 30.0
+    programa_cpu: float = 50.0
 
 
 @dataclass(frozen=True)
@@ -77,6 +79,7 @@ class Capacidades:
     vigilar_ollama: bool = True
     vigilar_musica: bool = True
     vigilar_internet: bool = True
+    vigilar_programas: bool = True
     reaccion_calor: bool = True
     reaccion_sobrecarga: bool = True
     reaccion_contexto: bool = True
@@ -221,7 +224,15 @@ def validate(c: Config) -> None:
         raise ConfigError("umbrales.cpu_temp_alta tiene que ser menor que cpu_temp_critica")
     if u.contexto_alto >= u.contexto_critico:
         raise ConfigError("umbrales.contexto_alto tiene que ser menor que contexto_critico")
-    for name in ("carga_alta", "vram_alta", "contexto_alto", "contexto_critico"):
+    percentages = (
+        "carga_alta",
+        "vram_alta",
+        "contexto_alto",
+        "contexto_critico",
+        "programa_ram",
+        "programa_cpu",
+    )
+    for name in percentages:
         if not 0 < getattr(u, name) <= 100:
             raise ConfigError(f"umbrales.{name} tiene que ser mayor que 0 y no pasar de 100")
     if c.chat.limite_respuesta < 0:

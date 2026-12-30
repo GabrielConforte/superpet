@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from .config import Capacidades, Umbrales
-from .sensors import DISABLED, Snapshot
+from .sensors import DISABLED, AppUsage, Snapshot
 
 
 class Mood(StrEnum):
@@ -188,3 +188,49 @@ class OfflineWatcher:
             return False
         self._announced = True
         return True
+
+
+@dataclass(frozen=True)
+class Hog:
+    """Un programa que está usando demasiado."""
+
+    name: str
+    resource: str  # "RAM" o "CPU"
+    pct: float
+
+
+class HogWatcher:
+    """Avisa de los programas que usan demasiado, sin repetirse."""
+
+    SECONDS = 20  # tiene que sostenerse: abrir algo pesado no cuenta
+    AGAIN_SECONDS = 30 * 60  # si sigue igual, cada cuánto se insiste
+    MARGIN = 5  # cuánto tiene que bajar para darlo por resuelto
+
+    def __init__(self):
+        self._since: dict[tuple[str, str], float] = {}
+        self._warned: dict[tuple[str, str], float] = {}
+
+    def update(self, apps: tuple[AppUsage, ...], thresholds: Umbrales, now: float) -> Hog | None:
+        """`now`: segundos de un reloj monótono. Devuelve el peor que falte avisar, si hay."""
+        since, hogs = {}, []
+        for app in apps:
+            for resource, pct, limit in (
+                ("RAM", app.ram_pct, thresholds.programa_ram),
+                ("CPU", app.cpu_pct, thresholds.programa_cpu),
+            ):
+                key = (app.name, resource)
+                if pct is None or pct < limit - (self.MARGIN if key in self._since else 0):
+                    continue
+                since[key] = self._since.get(key, now)
+                warned = self._warned.get(key)
+                if now - since[key] >= self.SECONDS and (
+                    warned is None or now - warned >= self.AGAIN_SECONDS
+                ):
+                    hogs.append(Hog(app.name, resource, pct))
+        self._since = since
+        self._warned = {key: at for key, at in self._warned.items() if key in since}
+        if not hogs:
+            return None
+        worst = max(hogs, key=lambda hog: hog.pct)
+        self._warned[worst.name, worst.resource] = now
+        return worst

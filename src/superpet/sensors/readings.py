@@ -84,6 +84,19 @@ class NetworkReading:
 
 
 @dataclass(frozen=True)
+class AppUsage:
+    name: str
+    ram_pct: float
+    cpu_pct: float | None = None  # % de toda la CPU, no de un núcleo
+
+
+@dataclass(frozen=True)
+class AppsReading:
+    apps: tuple[AppUsage, ...] = ()
+    error: str | None = None
+
+
+@dataclass(frozen=True)
 class Snapshot:
     gpu: GpuReading
     system: SystemReading
@@ -92,3 +105,4 @@ class Snapshot:
     runner: RunnerReading = RunnerReading()
     music: MusicReading = MusicReading(error=DISABLED)
     network: NetworkReading = NetworkReading(error=DISABLED)
+    apps: AppsReading = AppsReading(error=DISABLED)

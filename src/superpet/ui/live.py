@@ -8,7 +8,7 @@ from PySide6.QtCore import QObject, QThread, Signal
 
 from .. import phrases
 from ..config import Config
-from ..mood import MoodEngine, OfflineWatcher
+from ..mood import REACTIONS, HogWatcher, MoodEngine, OfflineWatcher
 from ..ollama_chat import ChatStats
 from ..projects import Commit, CommitWatcher
 from ..sensors import Monitor, Snapshot
@@ -65,6 +65,9 @@ class Live(QObject):
         self._window = window
         self._engine = MoodEngine(config.umbrales, config.capacidades)
         self._offline = OfflineWatcher()
+        self._hogs = HogWatcher()
+        self._warning = ""
+        self._thresholds = config.umbrales
         self.panel = MetersPanel(config.umbrales)
         self._thread = MonitorThread(config, self)
         self._thread.read.connect(self.on_read)
@@ -81,6 +84,7 @@ class Live(QObject):
 
     def configure(self, config: Config) -> None:
         self._engine.configure(config.umbrales, config.capacidades)
+        self._thresholds = config.umbrales
         self.panel.set_thresholds(config.umbrales)
         self._thread.configure(config)
 
@@ -124,6 +128,12 @@ class Live(QObject):
         self.panel.show_reading(snapshot, diagnosis)
         if self._offline.update(snapshot.network.online, now):
             self._window.announce_offline()
+        if hog := self._hogs.update(snapshot.apps.apps, self._thresholds, now):
+            self._warning = phrases.hog(hog)
+        # No le pisa la frase a un festejo o a un anuncio: espera a que termine.
+        if self._warning and self._window.shown_mood not in REACTIONS:
+            self._window.say(self._warning)
+            self._warning = ""
 
     def toggle_panel(self) -> None:
         if self.panel.isVisible():
