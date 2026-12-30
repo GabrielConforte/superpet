@@ -78,7 +78,8 @@ class ChatWindow(QWidget):
         self._answer = ""
         self._thread: ChatThread | None = None
         self._models_thread: ModelsThread | None = None
-        self._context_total: int | None = None
+        self.context_total: int | None = None
+        self.last_model = ""  # el que respondió la conversación actual
         self.setWindowTitle("SuperPet: chat")
         self.setAttribute(Qt.WidgetAttribute.WA_QuitOnClose, False)
 
@@ -113,6 +114,18 @@ class ChatWindow(QWidget):
     @property
     def busy(self) -> bool:
         return self._thread is not None
+
+    @property
+    def question(self) -> str:
+        """El último mensaje del usuario."""
+        return next((m["content"] for m in reversed(self._messages) if m["role"] == "user"), "")
+
+    def conversation(self) -> list[dict]:
+        """Los mensajes como los recibe el modelo; vacía si todavía no hay ninguno."""
+        system = self._settings.config.chat.instrucciones.strip()
+        if not system or not self._messages:
+            return list(self._messages)
+        return [{"role": "system", "content": system}, *self._messages]
 
     def open(self) -> None:
         self.showNormal()
@@ -175,11 +188,10 @@ class ChatWindow(QWidget):
         self._write(text)
         self._write_speaker(model)
 
+        self.last_model = model
         config = self._settings.config
-        system = config.chat.instrucciones.strip()
-        messages = [{"role": "system", "content": system}] if system else []
         request = ChatRequest(
-            config.ollama.url, model, messages + self._messages, config.chat.limite_respuesta
+            config.ollama.url, model, self.conversation(), config.chat.limite_respuesta
         )
         self._thread = ChatThread(request, self)
         self._thread.piece.connect(self._on_piece)
@@ -206,13 +218,13 @@ class ChatWindow(QWidget):
 
     def on_snapshot(self, snapshot: Snapshot) -> None:
         """Toma el tamaño del contexto del modelo elegido, que el chat no informa."""
-        self._context_total = next(
+        self.context_total = next(
             (
                 model.context_length
                 for model in snapshot.ollama.models
                 if model.name == self.models.currentText()
             ),
-            self._context_total,
+            self.context_total,
         )
 
     def _on_piece(self, piece: Piece) -> None:
@@ -257,7 +269,7 @@ class ChatWindow(QWidget):
         if stats.cut_off:
             parts.append("Se cortó por el límite de tokens: escribí «seguí» para continuar.")
         if stats.context_tokens is not None:
-            total = f" de {self._context_total}" if self._context_total else ""
+            total = f" de {self.context_total}" if self.context_total else ""
             parts.append(f"Contexto: {stats.context_tokens}{total} tokens.")
         if stats.answer_tokens is not None:
             parts.append(f"Respuesta: {stats.answer_tokens} tokens.")

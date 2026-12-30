@@ -55,11 +55,24 @@ def list_models(base_url: str) -> list[str]:
 class ChatRequest:
     """Un pedido. `stream()` bloquea; `cancel()` se puede llamar desde otro hilo."""
 
-    def __init__(self, base_url: str, model: str, messages: list[dict], max_tokens: int = 0):
+    def __init__(
+        self,
+        base_url: str,
+        model: str,
+        messages: list[dict],
+        max_tokens: int = 0,
+        options: dict | None = None,
+        think: bool | None = None,  # None: lo que haga el modelo por su cuenta
+    ):
         self._url = urlsplit(base_url)
         body = {"model": model, "messages": messages, "stream": True}
+        options = dict(options or {})
         if max_tokens:
-            body["options"] = {"num_predict": max_tokens}
+            options["num_predict"] = max_tokens
+        if options:
+            body["options"] = options
+        if think is not None:
+            body["think"] = think
         self._body = json.dumps(body).encode()
         self._lock = threading.Lock()
         self._socket: socket.socket | None = None

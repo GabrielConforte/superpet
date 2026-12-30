@@ -19,6 +19,7 @@ class FakeOllama:
         self.requests = []
         self.status = 200
         self.lines = [say("Ho"), say("la"), end()]
+        self.queue = []  # respuestas para los próximos pedidos; después, `lines`
         self.models = [{"name": "nuevo"}, {"name": "viejo"}]
         self.hang = False  # deja la respuesta abierta después de las líneas
         self.hung_up = threading.Event()  # el cliente cortó
@@ -35,7 +36,7 @@ class FakeOllama:
                 fake.requests.append(json.loads(body))
                 self.send_response(fake.status)
                 self.end_headers()
-                for line in fake.lines:
+                for line in fake.queue.pop(0) if fake.queue else fake.lines:
                     self.wfile.write(json.dumps(line).encode() + b"\n")
                 self.wfile.flush()
                 if fake.hang and self.rfile.read(1) == b"":

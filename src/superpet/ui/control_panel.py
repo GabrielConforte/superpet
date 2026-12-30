@@ -395,6 +395,7 @@ _ABILITIES = (
         "Cómo se muestra",
         (
             ("globos", "Habla con globos de texto"),
+            ("frases_contexto", "Habla de lo que está pasando, con ayuda del modelo del chat"),
             ("siempre_visible", "Siempre por encima de las otras ventanas"),
         ),
     ),
@@ -416,6 +417,13 @@ class AbilitiesTab(QWidget):
                 )
                 column.addWidget(box)
             layout.addWidget(group)
+        self.personality = QLineEdit(placeholderText="un gato simpático", maxLength=200)
+        self.personality.textChanged.connect(
+            lambda text: settings.update("chat", personalidad=text)
+        )
+        form = QFormLayout()
+        form.addRow("Personalidad de la mascota", self.personality)
+        layout.addLayout(form)
         # No es un ajuste de config.toml: el que manda es Windows.
         self.autostart = QCheckBox("Abrir SuperPet al iniciar Windows")
         self.autostart.setVisible(autostart.available)
@@ -445,6 +453,9 @@ class AbilitiesTab(QWidget):
         for key, box in self.boxes.items():
             with QSignalBlocker(box):
                 box.setChecked(getattr(current.capacidades, key))
+        with QSignalBlocker(self.personality):
+            if self.personality.text() != current.chat.personalidad:
+                self.personality.setText(current.chat.personalidad)
 
 
 class ThresholdsTab(QWidget):

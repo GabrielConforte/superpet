@@ -1,6 +1,7 @@
 """Ventana flotante y transparente donde vive la mascota."""
 
 import time
+from collections.abc import Callable
 
 from PySide6.QtCore import QPoint, QRect, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QColor, QFont, QFontMetricsF, QGuiApplication, QPainter, QPen
@@ -15,6 +16,8 @@ from .strokes import StrokeDetector
 MARGIN = 8
 MIN_WIDTH = 240  # para que las frases entren aunque la mascota sea chica
 SPEECH_MS = 4000
+SPEECH_MS_PER_CHAR = 70  # las frases largas necesitan más tiempo de lectura
+SPEECH_SIZES = (14, 13, 12, 11, 10)
 PETTED_MS = 2500
 
 
@@ -23,6 +26,7 @@ class PetWindow(QWidget):
     moved = Signal()  # el usuario la dejó en otro lugar
     mood_changed = Signal(str)  # estado y motivo, para mostrar
     shown_changed = Signal(bool)
+    petted = Signal()
 
     def __init__(self, pet: Pet):
         super().__init__()
@@ -42,6 +46,8 @@ class PetWindow(QWidget):
         self._mood = Mood.NORMAL
         self._reason = ""
         self._speech = ""
+        # (estado, motivo, frase de la mascota) -> qué decir en su lugar, o None.
+        self.phrase_source: Callable[[Mood, str, str], str | None] | None = None
         self._strokes = StrokeDetector()
         self._press: QPoint | None = None  # posición global del clic
         self._grab = QPoint()  # del clic a la esquina de la ventana
@@ -127,18 +133,21 @@ class PetWindow(QWidget):
     def pet_it(self) -> None:
         self._petted_timer.start(PETTED_MS)
         self._start_animation()
-        self.say(self._animation.phrase)
+        self.say_phrase()
+        self.petted.emit()
 
     def say(self, text: str) -> None:
         if not self._can.globos:
             return
         self._speech = text
-        self._speech_timer.start(SPEECH_MS)
+        self._speech_timer.start(max(SPEECH_MS, len(text) * SPEECH_MS_PER_CHAR))
         self.update()
 
     def say_phrase(self) -> None:
         reason = "" if self.shown_mood is Mood.CONTENT else self._reason
-        self.say("\n".join(filter(None, (self._animation.phrase, reason))))
+        phrase = self._animation.phrase
+        text = self.phrase_source and self.phrase_source(self.shown_mood, reason, phrase)
+        self.say(text or "\n".join(filter(None, (phrase, reason))))
 
     def add_action(self, text: str, callback) -> None:
         action = QAction(text, self.menu)
@@ -185,10 +194,16 @@ class PetWindow(QWidget):
         return QRectF(0, top, self.width(), self.height() - top)
 
     def _paint_speech(self, painter: QPainter) -> None:
-        painter.setFont(self._speech_font)
         flags = Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap
         area = QRectF(MARGIN, MARGIN, self.width() - 2 * MARGIN, self._speech_h)
-        text = painter.boundingRect(area.adjusted(10, 5, -10, -5), flags, self._speech)
+        room = area.adjusted(10, 5, -10, -5)
+        font = QFont(self._speech_font)
+        for size in SPEECH_SIZES:  # la letra más grande con la que entre
+            font.setPixelSize(size)
+            painter.setFont(font)
+            text = painter.boundingRect(room, flags, self._speech)
+            if text.height() <= room.height() and text.width() <= room.width():
+                break
         bubble = text.adjusted(-10, -5, 10, 5)
         painter.setPen(QPen(OUTLINE, 1.5))
         painter.setBrush(QColor("white"))

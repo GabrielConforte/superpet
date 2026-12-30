@@ -14,6 +14,7 @@ from .chat_window import ChatWindow
 from .meters_panel import MetersPanel
 from .pet_window import PetWindow
 from .settings import Settings
+from .speaker import Speaker
 
 
 class MonitorThread(QThread):
@@ -61,6 +62,7 @@ class Live(QObject):
         self._thread.failed.connect(self.panel.show_error)
         window.clicked.connect(self.toggle_panel)
         self.chat = ChatWindow(settings)
+        self.speaker = Speaker(window, self.chat, settings)
         self.chat.started.connect(self._chat_started)
         self.chat.finished.connect(self._chat_finished)
         window.add_action("Medidores", self.toggle_panel)
@@ -75,6 +77,7 @@ class Live(QObject):
         self._thread.start()
 
     def stop(self) -> None:
+        self.speaker.stop()
         self.chat.stop()
         self._thread.stop()
 
@@ -83,8 +86,10 @@ class Live(QObject):
         self._refresh()
 
     def _chat_finished(self, stats: ChatStats | None) -> None:
+        self.speaker.chat_ending(stats)
         self._engine.chat_finished(stats is not None and stats.cut_off, time.monotonic())
         self._refresh()
+        self.speaker.chat_finished(stats)
 
     def _refresh(self) -> None:
         """Reacciona ya, sin esperar a la próxima lectura."""
@@ -92,7 +97,7 @@ class Live(QObject):
             self.on_read(self._last)
 
     def on_read(self, snapshot: Snapshot) -> None:
-        self._last = snapshot
+        self._last = snapshot = self.speaker.observe(snapshot)
         self.chat.on_snapshot(snapshot)
         diagnosis = self._engine.update(snapshot, time.monotonic())
         self._window.set_mood(diagnosis.mood, diagnosis.reason)

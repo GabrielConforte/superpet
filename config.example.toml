@@ -45,6 +45,7 @@ reaccion_corte = true
 reaccion_pensar = true
 reaccion_dormir = true
 caricias = true
+frases_contexto = true     # false: solo las frases fijas de la mascota
 globos = true
 siempre_visible = true
 
@@ -52,3 +53,4 @@ siempre_visible = true
 modelo = ""                # el último elegido en el chat
 instrucciones = ""         # por ejemplo: "Sos un gato. Respondé corto."
 limite_respuesta = 0       # tokens por respuesta; 0 es sin límite
+personalidad = ""          # de la mascota; por ejemplo: "un gato sarcástico"

@@ -58,6 +58,14 @@ python packaging/build.py              # dist/SuperPet.exe, solo en Windows (ext
   no se guarda en disco. El texto del modelo se muestra siempre plano: interpretarlo permitiría
   que cargue archivos o direcciones. "Sin aliento" dura 15 s y solo lo dispara este chat, porque
   Ollama informa el corte (`done_reason: length`) solo a quien hizo el pedido.
+- **Frases según el contexto** (`phrases.py`, sin Qt, y `ui/speaker.py`): al instante sale una
+  frase preparada con los datos reales; si se puede, después la reemplaza una del modelo.
+  - El modelo solo comenta el chat propio (al terminar o con una caricia): Ollama no expone el
+    texto de otras apps. Su pedido continúa la misma conversación para reutilizar lo ya leído, no
+    queda en ella y se cancela si el usuario escribe.
+  - No se pide si el modelo no está cargado, está ocupado, falta contexto o hay calor o sobrecarga.
+  - Se descartan las frases con números (los inventaría), largas o cortadas.
+  - Si el usuario cambió la frase de un estado, se respeta la suya.
 - **`.exe`:** PyInstaller, un solo archivo, sin firmar. No tiene consola: los errores van a
   `%APPDATA%\SuperPet\superpet.log` y los de arranque se muestran en una ventana.
 - **Una sola mascota a la vez** (`ui/single.py`), salvo `--demo`: abrir otra muestra la que ya está.

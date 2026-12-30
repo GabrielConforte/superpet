@@ -80,6 +80,7 @@ class Capacidades:
     reaccion_pensar: bool = True
     reaccion_dormir: bool = True
     caricias: bool = True
+    frases_contexto: bool = True
     globos: bool = True
     siempre_visible: bool = True
 
@@ -89,6 +90,7 @@ class Chat:
     modelo: str = ""  # el último elegido
     instrucciones: str = ""  # mensaje de sistema, para darle una personalidad
     limite_respuesta: int = 0  # tokens; 0 es sin límite
+    personalidad: str = ""  # de la mascota, para las frases que escribe el modelo
 
 
 @dataclass(frozen=True)

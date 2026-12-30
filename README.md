@@ -75,6 +75,15 @@ los tokens usados y la velocidad. La conversación no se guarda: se borra al cer
 El largo máximo de las respuestas y las instrucciones para el modelo están en *Panel de control >
 Chat*.
 
+## Lo que dice
+
+La mascota habla de lo que está pasando, con los datos reales: «GPU a 84 °C. ¿Abrimos una ventana?».
+En el chat cita tu pregunta mientras piensa y, al terminar, el modelo escribe un comentario sobre el
+tema. De lo que hacés en otras apps solo conoce los números, porque Ollama no muestra el texto.
+
+En *Panel de control > Capacidades* se elige su personalidad o se vuelve a las frases fijas. Con el
+chat en uso, el globito muestra parte de tu pregunta: tenelo en cuenta si compartís pantalla.
+
 ## Personalizarla
 
 *Clic derecho > Panel de control*. Los cambios se ven y se guardan solos.
