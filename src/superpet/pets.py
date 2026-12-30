@@ -36,6 +36,7 @@ class Animation:
     ms: int = 500
     phrase: str = ""
     accents: dict[str, str] = field(default_factory=dict)
+    neon: str = ""  # segundo color: degradado, resplandor y cortes de señal; vacío, sin efecto
 
 
 @dataclass(frozen=True)
@@ -125,19 +126,20 @@ def _animation(folder: Path, mood: Mood, images: tuple[Path, ...], settings) -> 
     frames = parse_frames(_read(path)) if path.exists() else ()
     if not frames and not images:
         raise PetError(f"{where}: {path.name} no tiene ningún cuadro")
-    unknown = settings.keys() - {"color", "ms", "frase", "acentos"}
+    unknown = settings.keys() - {"color", "ms", "frase", "acentos", "neon"}
     if unknown:
         raise PetError(f"{where}: clave desconocida: {', '.join(sorted(unknown))}")
 
     color, ms = settings.get("color", "#ffffff"), settings.get("ms", 500)
     accents, phrase = settings.get("acentos", {}), settings.get("frase", "")
+    neon = settings.get("neon", "")
     if type(ms) is not int or ms < MIN_FRAME_MS:
         raise PetError(f"{where}: ms tiene que ser un entero de {MIN_FRAME_MS} o más")
     if not isinstance(phrase, str):
         raise PetError(f"{where}: frase tiene que ser un texto")
     if not isinstance(accents, dict) or any(len(char) != 1 for char in accents):
         raise PetError(f'{where}: acentos tiene que ser como {{ "~" = "#cccccc" }}')
-    for value in (color, *accents.values()):
+    for value in (color, *accents.values(), *([] if neon == "" else [neon])):
         if not isinstance(value, str) or not _COLOR.fullmatch(value):
             raise PetError(f"{where}: {value!r} no es un color como #ffcc00")
-    return Animation(frames, images, color, ms, phrase, accents)
+    return Animation(frames, images, color, ms, phrase, accents, neon)

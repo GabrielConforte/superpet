@@ -42,7 +42,8 @@ python packaging/build.py              # dist/SuperPet.exe, solo en Windows (ext
   La original no se modifica: editarla crea una copia en `%APPDATA%\SuperPet\mascotas`. El ASCII
   no se borra al poner imágenes, para poder volver.
 - **Gato de puntitos** (`mascotas/gato-puntos`): mascota inicial, a partir de un dibujo Braille del
-  usuario. Su primer cuadro de `normal` es ese dibujo exacto; mantiene las caras elegidas. Los
+  usuario: conserva su silueta y las caras elegidas, con circuitos grabados. Estilo cyberpunk:
+  `neon` en `mascota.toml` da degradado, resplandor y un "glitch" al final de cada vuelta. Los
   puntos los pinta `ui/animation.py`, no la fuente, que en Windows puede no traer Braille.
 - **Panel de control:** los cambios se aplican y se guardan solos, sin botón Guardar. Escribe
   `config.toml` con `tomlkit`, para conservar los comentarios, y solo lo que difiere de fábrica.

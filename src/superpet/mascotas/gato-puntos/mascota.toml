@@ -1,66 +1,77 @@
 # Cada estado tiene un archivo <estado>.txt con sus cuadros, separados por una línea "---".
 # Los caracteres Braille son 8 puntos cada uno: sirven para dibujar con más detalle.
 #   color:   color del dibujo
+#   neon:    segundo color, con degradado y resplandor; sin esta línea, no hay efecto
 #   ms:      duración de cada cuadro, en milisegundos
 #   frase:   lo que dice al entrar en ese estado
 #   acentos: caracteres que se pintan de otro color (gotas, humo, corazones...)
 nombre = "Gato de puntitos"
 
 [estados.normal]
-color = "#ffffff"
+color = "#4df3ff"
+neon = "#ff3df0"
 ms = 600
 frase = "Todo tranquilo por acá."
-acentos = { ":" = "#ffe14d", "¨" = "#ffe14d", "·" = "#ffe14d", "." = "#ffe14d", "`" = "#ffe14d", "ꔫ" = "#ffe14d" }
+acentos = { ":" = "#fcee0a", "¨" = "#fcee0a", "·" = "#fcee0a", "." = "#fcee0a", "`" = "#fcee0a", "ꔫ" = "#fcee0a" }
 
 [estados.pensando]
-color = "#bfe3ff"
+color = "#5cf6ff"
+neon = "#3d7bff"
 ms = 450
 frase = "Estoy pensando..."
 
 [estados.dormida]
-color = "#c9c4f0"
+color = "#a99bff"
+neon = "#4a55e0"
 ms = 700
 frase = "Zzz..."
 acentos = { z = "#8f86e0", Z = "#8f86e0" }
 
 [estados.sin_aliento]
-color = "#e8e0d0"
+color = "#e6fbff"
+neon = "#7c93c4"
 ms = 550
 frase = "Me quedé a mitad de fra-"
 acentos = { "´" = "#4db8ff" }
 
 [estados.molesta]
-color = "#ffd479"
+color = "#fff04d"
+neon = "#ff8a2b"
 ms = 450
 frase = "Me estoy quedando sin contexto."
 acentos = { "#" = "#ff5a4f", "!" = "#ff5a4f", "=" = "#d0d0d0", "3" = "#d0d0d0" }
 
 [estados.molesta_critica]
-color = "#ff9d3c"
+color = "#ffab2e"
+neon = "#ff2b6b"
 ms = 160
 frase = "¡No me entra nada más! Ya me olvido de cosas."
 acentos = { "#" = "#ff3b30", "!" = "#ff3b30", "?" = "#ff3b30", a = "#d0d0d0", x = "#d0d0d0", k = "#d0d0d0", m = "#d0d0d0" }
 
 [estados.acalorada]
-color = "#ffb39c"
+color = "#ffc04d"
+neon = "#ff3d7f"
 ms = 380
 frase = "Uf, qué calor hace acá."
 acentos = { ";" = "#4db8ff" }
 
 [estados.acalorada_critica]
-color = "#ff5b4a"
+color = "#ff4a3d"
+neon = "#ff00a8"
 ms = 240
 frase = "¡Me estoy cocinando!"
 acentos = { ";" = "#4db8ff", "~" = "#c8c8c8" }
 
 [estados.agobiada]
-color = "#d9a6ff"
+color = "#d07bff"
+neon = "#5a4bff"
 ms = 120
 frase = "¡Demasiado trabajo junto!"
 acentos = { "*" = "#ffe14d" }
 
 [estados.contenta]
-color = "#ffd0e0"
+color = "#ff6ad5"
+neon = "#ffc2f4"
 ms = 350
 frase = "Prrr..."
 acentos = { "<" = "#ff5c8a", "3" = "#ff5c8a" }

@@ -3,14 +3,17 @@
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass
+from math import ceil
 from pathlib import Path
 
 from PySide6.QtCore import QBuffer, QObject, QPointF, QRectF, QSizeF, Qt, QTimer, Signal
 from PySide6.QtGui import (
+    QBrush,
     QColor,
     QFont,
     QFontMetricsF,
     QImageReader,
+    QLinearGradient,
     QPainter,
     QPainterPath,
     QPen,
@@ -23,6 +26,8 @@ from ..pets import Animation, Frame, Pet, PetError
 OUTLINE = QColor(20, 20, 28)
 # Columna y fila de cada punto, según el orden de sus bits en Unicode.
 _BRAILLE = ((0, 0), (0, 1), (0, 2), (1, 0), (1, 1), (1, 2), (0, 3), (1, 3))
+GLITCH_MS = 90
+GHOSTS = ("#00f0ff", "#ff2bd6")
 MAX_IMAGE_FRAMES = 300
 MAX_IMAGE_SIDE = 640  # píxeles; más grande solo gasta memoria
 
@@ -75,10 +80,29 @@ def load_images(files: Sequence[Path], ms: int) -> Clip:
     return tuple(steps)
 
 
+class Glitched(tuple):
+    """Un cuadro con la señal cortada: se dibuja con los colores corridos."""
+
+
+def glitch(frame: Frame, columns: int) -> Glitched:
+    """Corre de costado dos franjas del dibujo, una para cada lado."""
+    lines = list(frame)
+    drawn = [i for i, line in enumerate(lines) if line.strip(" \u2800")]
+    if drawn:
+        up, down = drawn[len(drawn) // 4], drawn[len(drawn) * 2 // 3]
+        if len(lines[up]) < columns:
+            lines[up] = " " + lines[up]
+        lines[down] = lines[down][1:]
+    return Glitched(lines)
+
+
 class PetRenderer:
     def __init__(self, pet: Pet, font_size: int):
         self._pet = pet
         self._clips: dict[Mood, Clip] = {}
+        # Cuadros ASCII ya dibujados, solo del estado actual para no ocupar memoria de más.
+        self._drawn: dict[tuple, QPixmap] = {}
+        self._drawn_mood: Mood | None = None
         self._font = QFont()
         self._font.setFamilies(["Cascadia Mono", "Consolas", "DejaVu Sans Mono", "Courier New"])
         self._font.setStyleHint(QFont.StyleHint.Monospace)
@@ -92,6 +116,7 @@ class PetRenderer:
         self._cell_h = metrics.height()
         self._ascent = metrics.ascent()
         self._outline_width = pixels / 4
+        self._drawn.clear()
 
     @property
     def size(self) -> QSizeF:
@@ -108,7 +133,10 @@ class PetRenderer:
                 return load_images(animation.images, animation.ms)
             except PetError as e:  # se arruinó después de cargarla: queda el dibujo ASCII
                 print(f"Error en la mascota: {e}", file=sys.stderr)
-        return tuple(Step(frame, animation.ms) for frame in animation.frames)
+        steps = [Step(frame, animation.ms) for frame in animation.frames]
+        if animation.neon:
+            steps.append(Step(glitch(animation.frames[-1], self._pet.columns), GLITCH_MS))
+        return tuple(steps)
 
     def paint(self, painter: QPainter, area: QRectF, mood: Mood, frame: Frame | QPixmap) -> None:
         """Dibuja centrado y apoyado en el borde inferior de `area`."""
@@ -121,7 +149,30 @@ class PetRenderer:
             target.moveBottom(box.bottom())
             painter.drawPixmap(target, frame, QRectF(frame.rect()))
         else:
+            scale = painter.device().devicePixelRatioF()
+            pad = 2 * self._outline_width  # el resplandor se sale un poco del dibujo
+            corner = box.topLeft() - QPointF(pad, pad)
+            # En un píxel entero de la pantalla, para que no se vea borroso.
+            corner = QPointF(round(corner.x() * scale) / scale, round(corner.y() * scale) / scale)
+            painter.drawPixmap(corner, self._draw_ascii(mood, frame, pad, scale))
+
+    def _draw_ascii(self, mood: Mood, frame: Frame, pad: float, scale: float) -> QPixmap:
+        if mood != self._drawn_mood:
+            self._drawn_mood = mood
+            self._drawn.clear()
+        key = (frame, isinstance(frame, Glitched), scale)
+        if key not in self._drawn:
+            box = QRectF(QPointF(pad, pad), self.size)
+            whole = box.adjusted(-pad, -pad, pad, pad)
+            image = QPixmap(ceil(whole.width() * scale), ceil(whole.height() * scale))
+            image.setDevicePixelRatio(scale)
+            image.fill(Qt.GlobalColor.transparent)
+            painter = QPainter(image)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             self._paint_ascii(painter, box, self._pet.animations[mood], frame)
+            painter.end()
+            self._drawn[key] = image
+        return self._drawn[key]
 
     def _paint_ascii(
         self, painter: QPainter, box: QRectF, animation: Animation, frame: Frame
@@ -141,18 +192,40 @@ class PetRenderer:
                 else:
                     path = letters.setdefault(color, QPainterPath())
                     path.addText(corner + QPointF(0, self._ascent), self._font, char)
+        diameter = 0.9 * min(self._cell_w / 2, self._cell_h / 4)
+        body = QBrush(QColor(animation.color))
+        if animation.neon:
+            gradient = QLinearGradient(box.topLeft(), box.bottomLeft())
+            gradient.setColorAt(0.25, QColor(animation.color))
+            gradient.setColorAt(0.85, QColor(animation.neon))
+            body = QBrush(gradient)
+            self._paint_glow(painter, dots.get(animation.color, []), body, diameter)
+        if isinstance(frame, Glitched):
+            for side, color in ((-1, GHOSTS[0]), (1, GHOSTS[1])):
+                shift = QPointF(side * self._outline_width, 0)
+                ghost = [point + shift for points in dots.values() for point in points]
+                self._paint_dots(painter, ghost, QColor(color), diameter + self._outline_width)
         # Contorno oscuro debajo de todo, para que se lea sobre cualquier fondo.
         pen = QPen(OUTLINE, self._outline_width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
         pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-        diameter = 0.9 * min(self._cell_w / 2, self._cell_h / 4)
         for points in dots.values():
             self._paint_dots(painter, points, OUTLINE, diameter + self._outline_width)
         for path in letters.values():
             painter.strokePath(path, pen)
         for color, points in dots.items():
-            self._paint_dots(painter, points, QColor(color), diameter)
+            brush = body if color == animation.color else QColor(color)
+            self._paint_dots(painter, points, brush, diameter)
         for color, path in letters.items():
-            painter.fillPath(path, QColor(color))
+            painter.fillPath(path, body if color == animation.color else QColor(color))
+
+    def _paint_glow(
+        self, painter: QPainter, points: list[QPointF], brush: QBrush, diameter: float
+    ) -> None:
+        opacity = painter.opacity()
+        for width, strength in ((2.6, 0.1), (1.8, 0.45)):
+            painter.setOpacity(opacity * strength)
+            self._paint_dots(painter, points, brush, diameter + width * self._outline_width)
+        painter.setOpacity(opacity)
 
     def _braille_dots(self, corner: QPointF, char: str) -> list[QPointF]:
         """Centros de los puntos. Se dibujan a mano porque muchas fuentes no traen Braille, o lo
@@ -166,9 +239,9 @@ class PetRenderer:
 
     @staticmethod
     def _paint_dots(
-        painter: QPainter, points: list[QPointF], color: QColor, diameter: float
+        painter: QPainter, points: list[QPointF], brush: QBrush | QColor, diameter: float
     ) -> None:
-        painter.setPen(QPen(color, diameter, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        painter.setPen(QPen(brush, diameter, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
         painter.drawPoints(points)
 
 

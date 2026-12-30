@@ -14,7 +14,7 @@ from superpet.sensors import (
 )
 from superpet.ui import live as live_module
 from superpet.ui import pet_window
-from superpet.ui.animation import PetRenderer
+from superpet.ui.animation import GLITCH_MS, Glitched, PetRenderer
 from superpet.ui.demo import Demo
 from superpet.ui.settings import Settings
 from superpet.ui.strokes import StrokeDetector
@@ -167,3 +167,32 @@ def test_braille_dots_are_drawn_in_place(app):
     assert len({(d.x(), d.y()) for d in dots}) == 8
     top_left, bottom_right = (renderer._braille_dots(corner, c)[0] for c in "\u2801\u2880")
     assert top_left.x() < bottom_right.x() and top_left.y() < bottom_right.y()
+
+
+def test_neon_adds_a_brief_glitch_that_fits(app):
+    pet = pets.load(pets.BUILTIN_DIR / "gato-puntos")
+    renderer = PetRenderer(pet, 16)
+    for mood in Mood:
+        *frames, last = renderer.clip(mood)
+        assert [step.frame for step in frames] == list(pet.animations[mood].frames)
+        assert isinstance(last.frame, Glitched) and last.ms == GLITCH_MS
+        assert last.frame != pet.animations[mood].frames[-1]
+        assert max(map(len, last.frame)) <= pet.columns
+    plain = PetRenderer(pets.load(pets.BUILTIN_DIR / "gato-ascii"), 16)
+    assert not any(isinstance(step.frame, Glitched) for step in plain.clip(Mood.NORMAL))
+
+
+def test_drawn_frames_are_reused_and_follow_the_size(window):
+    window.set_mood(Mood.THINKING)
+    window.grab()
+    renderer = window._renderer
+    first = dict(renderer._drawn)
+    window.grab()
+    assert first and renderer._drawn.keys() == first.keys()
+    assert all(renderer._drawn[key] is image for key, image in first.items())
+    renderer.set_font_size(30)
+    assert not renderer._drawn
+    window.grab()
+    window.set_mood(Mood.ASLEEP)
+    window.grab()
+    assert len(renderer._drawn) == 1  # solo el estado actual

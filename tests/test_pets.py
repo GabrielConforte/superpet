@@ -95,3 +95,13 @@ def test_builtin_cat_faces():
         for mood, a in pets.load(BUILTIN).animations.items()
     }
     assert text == faces
+
+
+def test_neon_is_optional_and_has_to_be_a_color(folder):
+    assert pets.load(folder).animations[Mood.NORMAL].neon == ""
+    settings = folder / "mascota.toml"
+    settings.write_text('[estados.normal]\nneon = "#ff2bd6"\n', encoding="utf-8")
+    assert pets.load(folder).animations[Mood.NORMAL].neon == "#ff2bd6"
+    settings.write_text('[estados.normal]\nneon = "rosa"\n', encoding="utf-8")
+    with pytest.raises(pets.PetError, match="rosa"):
+        pets.load(folder)
